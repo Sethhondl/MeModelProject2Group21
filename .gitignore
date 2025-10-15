@@ -1,0 +1,58 @@
+# MATLAB autosave and temporary files
+*.asv
+*.m~
+*.autosave
+
+# MATLAB results and data files (large, can be regenerated)
+*.mat
+
+# MATLAB figure files (can be regenerated)
+*.fig
+
+# Compiled MEX files
+*.mex*
+*.p
+
+# Simulink autosave
+*.autosaveslx
+*.slxc
+
+# Code generation folders
+codegen/
+slprj/
+
+# Logs directory
+logs/
+*.log
+
+# IDE-specific directories
+.claude/
+.vscode/
+.idea/
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary MATLAB files
+octave-workspace
+*.swp
+*~
+
+# Build directories
+build/
+dist/
+
+# Python virtual environments (if any Python tools are added)
+venv/
+__pycache__/
+*.pyc
+
+# Results that can be regenerated
+*_results.mat
+wind_turbine_results.mat
+
+# Backup files
+*.bak
+*.backup

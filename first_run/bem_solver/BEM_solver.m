@@ -1,0 +1,256 @@
+function results = BEM_solver(V_wind, omega, pitch_angle, specs, r, chord, twist, alpha_data, Cl_data, Cd_data)
+% BEM_SOLVER Blade Element Momentum solver for wind turbine performance
+%
+% Inputs:
+%   V_wind      - Wind velocity [m/s]
+%   omega       - Rotor angular velocity [rad/s]
+%   pitch_angle - Blade pitch angle [deg]
+%   specs       - Turbine specifications structure
+%   r           - Radial positions [m], vector
+%   chord       - Chord at each station [m], vector
+%   twist       - Twist angle at each station [deg], vector
+%   alpha_data  - Airfoil angle of attack data [deg], vector
+%   Cl_data     - Airfoil lift coefficient data [-], vector
+%   Cd_data     - Airfoil drag coefficient data [-], vector
+%
+% Outputs:
+%   results - Structure containing:
+%       .Cp         - Coefficient of power [-]
+%       .Ct         - Coefficient of thrust [-]
+%       .Power      - Mechanical power [W]
+%       .Thrust     - Thrust force [N]
+%       .Torque     - Shaft torque [N·m]
+%       .TSR        - Tip speed ratio [-]
+%       .a          - Axial induction factors at each station [-]
+%       .ap         - Tangential induction factors at each station [-]
+%       .alpha      - Angles of attack at each station [deg]
+%       .phi        - Flow angles at each station [deg]
+%       .converged  - Convergence flag for each station (1=converged, 0=failed)
+%
+% Method: Iterative BEM with Prandtl tip loss and Glauert correction
+%
+% Author: First Run Prototype
+% Date: October 15, 2025
+
+%% Extract parameters
+R = specs.rotor_radius;
+B = specs.num_blades;
+rho = specs.air_density;
+A = specs.swept_area;
+
+% Number of blade elements
+n_elements = length(r);
+
+%% Initialize arrays
+a = zeros(n_elements, 1);      % Axial induction factor
+ap = zeros(n_elements, 1);     % Tangential induction factor
+phi = zeros(n_elements, 1);    % Flow angle [rad]
+alpha = zeros(n_elements, 1);  % Angle of attack [deg]
+Cl = zeros(n_elements, 1);     % Lift coefficient
+Cd = zeros(n_elements, 1);     % Drag coefficient
+Cn = zeros(n_elements, 1);     % Normal force coefficient
+Ct_local = zeros(n_elements, 1);  % Tangential force coefficient
+F = zeros(n_elements, 1);      % Prandtl tip loss factor
+dT = zeros(n_elements, 1);     % Thrust per blade element [N]
+dQ = zeros(n_elements, 1);     % Torque per blade element [N·m]
+converged = ones(n_elements, 1);  % Convergence flag
+
+%% Convergence parameters
+max_iter = 500;
+tolerance = 1e-5;
+relax_factor = 0.3;  % Under-relaxation for stability
+
+%% Main BEM iteration loop
+for i = 1:n_elements
+
+    % Initialize induction factors for this element
+    a_old = 0.0;
+    ap_old = 0.0;
+
+    % Skip hub region if too close
+    if r(i) < specs.hub_radius * 1.01
+        converged(i) = 0;
+        continue;
+    end
+
+    % Iteration loop for this blade element
+    for iter = 1:max_iter
+
+        % Calculate flow angle [rad]
+        % phi = atan( V(1-a) / (omega*r*(1+ap)) )
+        numerator = V_wind * (1 - a_old);
+        denominator = omega * r(i) * (1 + ap_old);
+
+        if abs(denominator) < 1e-10
+            phi(i) = pi/2;  % Nearly axial flow
+        else
+            phi(i) = atan2(numerator, denominator);
+        end
+
+        % Calculate angle of attack [deg]
+        % alpha = phi - (twist + pitch)
+        alpha(i) = rad2deg(phi(i)) - (twist(i) + pitch_angle);
+
+        % Interpolate airfoil coefficients
+        if alpha(i) < min(alpha_data) || alpha(i) > max(alpha_data)
+            % Extrapolation warning (but continue)
+            if iter == 1  % Only warn once per element
+                warning('BEM:AlphaOutOfRange', ...
+                    'Alpha = %.2f° at r=%.2fm is outside data range [%.1f, %.1f]', ...
+                    alpha(i), r(i), min(alpha_data), max(alpha_data));
+            end
+        end
+
+        Cl(i) = interp1(alpha_data, Cl_data, alpha(i), 'linear', 'extrap');
+        Cd(i) = interp1(alpha_data, Cd_data, alpha(i), 'linear', 'extrap');
+
+        % Calculate normal and tangential force coefficients
+        Cn(i) = Cl(i) * cos(phi(i)) + Cd(i) * sin(phi(i));
+        Ct_local(i) = Cl(i) * sin(phi(i)) - Cd(i) * cos(phi(i));
+
+        % Calculate Prandtl tip loss factor
+        if sin(phi(i)) < 1e-6
+            F(i) = 1.0;  % Avoid division by zero
+        else
+            f_tip = (B/2) * (R - r(i)) / (r(i) * sin(phi(i)));
+            F(i) = (2/pi) * acos(exp(-f_tip));
+            if isnan(F(i)) || F(i) < 0.5
+                F(i) = 0.5;  % Limit minimum value
+            end
+        end
+
+        % Calculate solidity
+        sigma = (B * chord(i)) / (2 * pi * r(i));
+
+        % Calculate new induction factors
+        % Using momentum theory with tip loss correction
+
+        % Axial induction factor
+        K = (4 * F(i) * sin(phi(i))^2) / (sigma * Cn(i));
+        if K < 1e-10
+            a_new = 0.0;
+        else
+            a_new = 1 / (1 + K);
+        end
+
+        % Apply Glauert correction for high induction (a > 0.4)
+        if a_new > 0.4
+            % Empirical correction to prevent non-physical thrust
+            Ct_temp = sigma * Cn(i) * (1 - a_new) / (sin(phi(i))^2);
+            if Ct_temp < 0.96
+                a_new = (1 - a_new) / 1;  % No change needed
+            else
+                % Glauert's empirical relation
+                a_new = 0.143 + sqrt(0.0203 - 0.6427 * (0.889 - Ct_temp));
+                a_new = min(a_new, 0.95);  % Hard limit
+            end
+        end
+
+        % Tangential induction factor
+        K_prime = (4 * F(i) * sin(phi(i)) * cos(phi(i))) / (sigma * Ct_local(i));
+        if K_prime < -1e-10
+            ap_new = 1 / (K_prime - 1);
+        else
+            ap_new = 0.0;
+        end
+
+        % Under-relaxation for stability
+        a_new = relax_factor * a_new + (1 - relax_factor) * a_old;
+        ap_new = relax_factor * ap_new + (1 - relax_factor) * ap_old;
+
+        % Check convergence
+        delta_a = abs(a_new - a_old);
+        delta_ap = abs(ap_new - ap_old);
+
+        if delta_a < tolerance && delta_ap < tolerance
+            a(i) = a_new;
+            ap(i) = ap_new;
+            break;  % Converged
+        end
+
+        % Update for next iteration
+        a_old = a_new;
+        ap_old = ap_new;
+
+        % Check if max iterations reached
+        if iter == max_iter
+            converged(i) = 0;
+            a(i) = a_new;
+            ap(i) = ap_new;
+            warning('BEM:NoConvergence', ...
+                'No convergence at r=%.2fm after %d iterations (a=%.3f, ap=%.3f)', ...
+                r(i), max_iter, a_new, ap_new);
+        end
+    end
+
+    % Calculate local forces (per blade)
+    V_rel = sqrt((V_wind * (1 - a(i)))^2 + (omega * r(i) * (1 + ap(i)))^2);
+    dr = 0;  % Will calculate differential from integration
+
+    % Differential thrust and torque (will be integrated later)
+    dT(i) = 0.5 * rho * V_rel^2 * chord(i) * Cn(i);  % [N/m] per blade
+    dQ(i) = 0.5 * rho * V_rel^2 * chord(i) * Ct_local(i) * r(i);  % [N·m/m] per blade
+end
+
+%% Integrate forces along blade span using trapezoidal rule
+% Total thrust [N] for all blades
+Thrust = B * trapz(r, dT);
+
+% Total torque [N·m] for all blades
+Torque = B * trapz(r, dQ);
+
+% Power [W]
+Power = omega * Torque;
+
+%% Calculate performance coefficients
+% Available power in wind
+P_available = 0.5 * rho * A * V_wind^3;
+
+% Coefficient of power
+Cp = Power / P_available;
+
+% Coefficient of thrust
+T_reference = 0.5 * rho * A * V_wind^2;
+Ct = Thrust / T_reference;
+
+%% Tip speed ratio
+TSR = (omega * R) / V_wind;
+
+%% Validation checks
+if Cp > 0.593
+    warning('BEM:BetzLimit', 'Cp = %.4f exceeds Betz limit (0.593) - check implementation!', Cp);
+end
+
+if Ct > 1.5
+    warning('BEM:HighThrust', 'Ct = %.4f is unusually high (typically < 1.0)', Ct);
+end
+
+if any(a < 0) || any(a > 0.95)
+    warning('BEM:InductionRange', 'Induction factors outside typical range [0, 0.5]');
+end
+
+if sum(converged) < 0.8 * n_elements
+    warning('BEM:PoorConvergence', 'Only %d/%d elements converged', sum(converged), n_elements);
+end
+
+%% Package results
+results = struct();
+results.Cp = Cp;
+results.Ct = Ct;
+results.Power = Power;
+results.Thrust = Thrust;
+results.Torque = Torque;
+results.TSR = TSR;
+results.a = a;
+results.ap = ap;
+results.alpha = alpha;
+results.phi = rad2deg(phi);
+results.Cl = Cl;
+results.Cd = Cd;
+results.F = F;
+results.converged = converged;
+results.V_wind = V_wind;
+results.omega = omega;
+results.pitch_angle = pitch_angle;
+
+end
