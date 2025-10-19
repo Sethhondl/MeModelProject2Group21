@@ -1,75 +1,75 @@
-function [r, chord, twist] = blade_geometry(specs, num_stations)
+function [r, chord, twist, airfoil_names] = blade_geometry(specs, num_stations)
 % BLADE_GEOMETRY Returns blade geometry (chord and twist distributions)
 %
 % Inputs:
 %   specs        - Turbine specifications structure (from turbine_specs)
-%   num_stations - Number of radial stations (default: 25)
+%   num_stations - Number of radial stations (optional, default: use CSV stations)
 %
 % Outputs:
-%   r     - Radial positions [m], vector of length num_stations
-%   chord - Chord length at each station [m], vector of length num_stations
-%   twist - Twist angle at each station [deg], vector of length num_stations
+%   r             - Radial positions [m], vector
+%   chord         - Chord length at each station [m], vector
+%   twist         - Twist angle at each station [deg], vector
+%   airfoil_names - Airfoil name at each station, cell array
 %
-% NOTE: These are ASSUMED values based on typical 2.5 MW turbine blades
-%       Real blade data should be obtained from Clipper specifications
-%       See ASSUMPTIONS.md for details
+% Data loaded from BladeProfile.csv in WindTurbineSpec directory
 %
 % Author: First Run Prototype
 % Date: October 15, 2025
+% Updated: October 19, 2025 - Load real blade data from CSV
 
-if nargin < 2
-    num_stations = 25;  % Default number of stations
+%% Load blade profile from CSV
+% Path: go up from data/ to first_run/ to Project2/ then to WindTurbineSpec/
+project_root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+blade_csv_path = fullfile(project_root, 'WindTurbineSpec', 'BladeProfile.csv');
+blade_data = readtable(blade_csv_path, 'VariableNamingRule', 'preserve');
+
+% Extract data and convert units (mm to m)
+r_raw = blade_data{:, 1} / 1000;           % DistanceFromCenterOfRotation [m]
+chord_raw = blade_data{:, 3} / 1000;       % ChordLength [m]
+twist_raw = blade_data{:, 4};              % BladeTwist [deg] (already correct units)
+airfoil_raw = blade_data{:, 5};            % Airfoil names (cell array)
+
+%% Optional interpolation to different number of stations
+if nargin >= 2 && ~isempty(num_stations)
+    % User requested specific number of stations - interpolate
+    r = linspace(min(r_raw), max(r_raw), num_stations)';
+    chord = interp1(r_raw, chord_raw, r, 'pchip');
+    twist = interp1(r_raw, twist_raw, r, 'pchip');
+
+    % For airfoil names, use nearest neighbor interpolation
+    airfoil_names = cell(num_stations, 1);
+    for i = 1:num_stations
+        [~, idx] = min(abs(r_raw - r(i)));
+        airfoil_names{i} = airfoil_raw{idx};
+    end
+else
+    % Use CSV stations directly (recommended for accuracy)
+    r = r_raw;
+    chord = chord_raw;
+    twist = twist_raw;
+    airfoil_names = airfoil_raw;
 end
 
-%% Radial stations from hub to tip
-r_hub = specs.hub_radius;
-r_tip = specs.rotor_radius;
-r = linspace(r_hub, r_tip, num_stations)';  % Column vector
-
-%% ASSUMED: Representative chord distribution for 2.5 MW turbine
-% Typical features:
-%   - Wide at root for structural strength (~4 m)
-%   - Gradually tapers toward tip for aerodynamic efficiency
-%   - Narrow at tip (~0.8 m)
-%
-% Reference points (ASSUMED based on typical modern blade designs):
-r_ref = [r_hub; 15; 30; 45; r_tip];       % Reference radial positions [m]
-c_ref = [4.0; 3.5; 2.5; 1.2; 0.8];        % Reference chord lengths [m]
-
-% Interpolate to all stations using piecewise cubic hermite (shape-preserving)
-chord = interp1(r_ref, c_ref, r, 'pchip');
-
-%% ASSUMED: Representative twist distribution for optimized blade
-% Typical features:
-%   - High twist at root (~14°) to maintain angle of attack
-%   - Gradually decreases along span
-%   - Slightly negative at tip (-2°) for optimal operation
-%
-% Reference points (ASSUMED based on typical modern blade designs):
-theta_ref = [14; 8; 3; -1; -2];           % Reference twist angles [deg]
-
-% Interpolate to all stations using piecewise cubic hermite
-twist = interp1(r_ref, theta_ref, r, 'pchip');
+%% Standardize airfoil names (remove spaces, make valid MATLAB field names)
+% "DU 97-W-300" -> "DU97_W_300"
+% "circle" -> "circle"
+for i = 1:length(airfoil_names)
+    airfoil_names{i} = strrep(airfoil_names{i}, ' ', '');  % Remove spaces
+    airfoil_names{i} = strrep(airfoil_names{i}, '-', '_'); % Replace hyphens
+end
 
 %% Validation checks
 if any(chord <= 0)
     error('blade_geometry:InvalidChord', 'Chord must be positive everywhere');
 end
 
-if max(chord) > 6
-    warning('blade_geometry:LargeChord', 'Maximum chord (%.2f m) seems large for this turbine', max(chord));
-end
-
-if min(chord) < 0.5
-    warning('blade_geometry:SmallChord', 'Minimum chord (%.2f m) seems small', min(chord));
-end
-
 %% Display summary
-fprintf('Blade Geometry Generated:\n');
-fprintf('  Number of stations: %d\n', num_stations);
+fprintf('Blade Geometry Loaded from CSV:\n');
+fprintf('  Number of stations: %d\n', length(r));
 fprintf('  Radial range: %.2f m to %.2f m\n', min(r), max(r));
-fprintf('  Chord range: %.2f m to %.2f m\n', min(chord), max(chord));
+fprintf('  Chord range: %.3f m to %.3f m\n', min(chord), max(chord));
 fprintf('  Twist range: %.2f° to %.2f°\n', min(twist), max(twist));
-fprintf('\n  *** ASSUMED VALUES - see ASSUMPTIONS.md ***\n\n');
+fprintf('  Airfoils used: %s\n', strjoin(unique(airfoil_names), ', '));
+fprintf('\n  *** Real blade data from BladeProfile.csv ***\n\n');
 
 end

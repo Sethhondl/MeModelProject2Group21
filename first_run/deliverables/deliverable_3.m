@@ -19,8 +19,8 @@ addpath('../data');
 addpath('../bem_solver');
 
 specs = turbine_specs();
-[r, chord, twist] = blade_geometry(specs, 25);
-[alpha_data, Cl_data, Cd_data] = airfoil_data();
+[r, chord, twist, airfoil_names] = blade_geometry(specs);
+airfoil_db = airfoil_data();
 
 %% Operating conditions (ASSUMED - CHECK CANVAS!)
 V_wind = 10;          % Wind velocity [m/s] (ASSUMED)
@@ -61,7 +61,7 @@ for i = 1:n_TSR
         pitch = pitch_angles(j);
 
         % Run BEM solver
-        bem_results = BEM_solver(V_wind, omega, pitch, specs, r, chord, twist, alpha_data, Cl_data, Cd_data);
+        bem_results = BEM_solver(V_wind, omega, pitch, specs, r, chord, twist, airfoil_db, airfoil_names);
 
         Cp_matrix(i, j) = bem_results.Cp;
         Ct_matrix(i, j) = bem_results.Ct;

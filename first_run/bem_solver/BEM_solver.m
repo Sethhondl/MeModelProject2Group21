@@ -1,17 +1,16 @@
-function results = BEM_solver(V_wind, omega, pitch_angle, specs, r, chord, twist, alpha_data, Cl_data, Cd_data)
+function results = BEM_solver(V_wind, omega, pitch_angle, specs, r, chord, twist, airfoil_db, airfoil_names)
 % BEM_SOLVER Blade Element Momentum solver for wind turbine performance
 %
 % Inputs:
-%   V_wind      - Wind velocity [m/s]
-%   omega       - Rotor angular velocity [rad/s]
-%   pitch_angle - Blade pitch angle [deg]
-%   specs       - Turbine specifications structure
-%   r           - Radial positions [m], vector
-%   chord       - Chord at each station [m], vector
-%   twist       - Twist angle at each station [deg], vector
-%   alpha_data  - Airfoil angle of attack data [deg], vector
-%   Cl_data     - Airfoil lift coefficient data [-], vector
-%   Cd_data     - Airfoil drag coefficient data [-], vector
+%   V_wind        - Wind velocity [m/s]
+%   omega         - Rotor angular velocity [rad/s]
+%   pitch_angle   - Blade pitch angle [deg]
+%   specs         - Turbine specifications structure
+%   r             - Radial positions [m], vector
+%   chord         - Chord at each station [m], vector
+%   twist         - Twist angle at each station [deg], vector
+%   airfoil_db    - Structure containing airfoil data (from airfoil_data)
+%   airfoil_names - Cell array of airfoil names for each station
 %
 % Outputs:
 %   results - Structure containing:
@@ -91,13 +90,19 @@ for i = 1:n_elements
         % alpha = phi - (twist + pitch)
         alpha(i) = rad2deg(phi(i)) - (twist(i) + pitch_angle);
 
+        % Get airfoil data for this blade element
+        airfoil_name = airfoil_names{i};
+        alpha_data = airfoil_db.(airfoil_name).alpha;
+        Cl_data = airfoil_db.(airfoil_name).Cl;
+        Cd_data = airfoil_db.(airfoil_name).Cd;
+
         % Interpolate airfoil coefficients
         if alpha(i) < min(alpha_data) || alpha(i) > max(alpha_data)
             % Extrapolation warning (but continue)
             if iter == 1  % Only warn once per element
                 warning('BEM:AlphaOutOfRange', ...
-                    'Alpha = %.2f° at r=%.2fm is outside data range [%.1f, %.1f]', ...
-                    alpha(i), r(i), min(alpha_data), max(alpha_data));
+                    'Alpha = %.2f° at r=%.2fm (airfoil %s) is outside data range [%.1f, %.1f]', ...
+                    alpha(i), r(i), strrep(airfoil_name, '_', '-'), min(alpha_data), max(alpha_data));
             end
         end
 

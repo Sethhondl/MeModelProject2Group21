@@ -34,6 +34,13 @@ addpath('bem_solver');
 addpath('deliverables');
 addpath('utilities');
 
+%% Create figures directory
+figures_dir = fullfile(pwd, 'figures');
+if ~exist(figures_dir, 'dir')
+    mkdir(figures_dir);
+end
+fprintf('Figures will be saved to: %s\n\n', figures_dir);
+
 %% Display timestamp
 fprintf('Analysis started: %s\n\n', datestr(now));
 
@@ -74,6 +81,10 @@ try
     grid on;
     legend('C_P', 'Optimum', 'Location', 'best');
 
+    % Save figure
+    print(gcf, fullfile(figures_dir, 'deliverable_2_pitch_sweep.png'), '-dpng', '-r300');
+    fprintf('  → Figure saved: deliverable_2_pitch_sweep.png\n');
+
 catch ME
     fprintf('✗ Deliverable 2 failed: %s\n', ME.message);
     rethrow(ME);
@@ -106,6 +117,10 @@ try
         results_3.Cp_max, results_3.pitch_optimal, results_3.TSR_optimal), ...
         'BackgroundColor', 'white', 'EdgeColor', 'black');
 
+    % Save figure
+    print(gcf, fullfile(figures_dir, 'deliverable_3_2d_optimization.png'), '-dpng', '-r300');
+    fprintf('  → Figure saved: deliverable_3_2d_optimization.png\n');
+
 catch ME
     fprintf('✗ Deliverable 3 failed: %s\n', ME.message);
     rethrow(ME);
@@ -133,6 +148,10 @@ try
     title(sprintf('Deliverable 4: Power vs Pitch (V = %.1f m/s)', results_4.V_wind));
     grid on;
     legend('Power', 'Rated Limit', 'Operating Point', 'Location', 'best');
+
+    % Save figure
+    print(gcf, fullfile(figures_dir, 'deliverable_4_power_limiting.png'), '-dpng', '-r300');
+    fprintf('  → Figure saved: deliverable_4_power_limiting.png\n');
 
 catch ME
     fprintf('✗ Deliverable 4 failed: %s\n', ME.message);
@@ -162,6 +181,10 @@ try
     title('Deliverable 5: Tower Stress Distribution');
     grid on;
 
+    % Save stress figure
+    print(gcf, fullfile(figures_dir, 'deliverable_5_tower_stress.png'), '-dpng', '-r300');
+    fprintf('  → Figure saved: deliverable_5_tower_stress.png\n');
+
     % Generate deflection plot
     figure('Name', 'Deliverable 5 - Tower Deflection', 'Position', [100, 100, 800, 600]);
     plot(results_5.deflection * 1000, results_5.z, 'b-', 'LineWidth', 2);
@@ -173,6 +196,10 @@ try
     title('Deliverable 5: Tower Deflection Profile');
     grid on;
     yline(0, 'k-', 'Ground', 'LineWidth', 2);
+
+    % Save deflection figure
+    print(gcf, fullfile(figures_dir, 'deliverable_5_tower_deflection.png'), '-dpng', '-r300');
+    fprintf('  → Figure saved: deliverable_5_tower_deflection.png\n');
 
 catch ME
     fprintf('✗ Deliverable 5 failed: %s\n', ME.message);

@@ -170,4 +170,19 @@ switch plot_type
         error('plot_results:InvalidType', 'Unknown plot type: %s', plot_type);
 end
 
+%% Save figure as PNG
+% Create output directory if it doesn't exist
+output_dir = fullfile(fileparts(fileparts(mfilename('fullpath'))), 'figures');
+if ~exist(output_dir, 'dir')
+    mkdir(output_dir);
+end
+
+% Generate filename
+filename = sprintf('%s.png', plot_type);
+filepath = fullfile(output_dir, filename);
+
+% Save figure
+print(gcf, filepath, '-dpng', '-r300');  % 300 DPI resolution
+fprintf('  Figure saved: %s\n', filepath);
+
 end

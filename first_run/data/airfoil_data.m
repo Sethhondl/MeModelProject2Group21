@@ -1,104 +1,84 @@
-function [alpha, Cl, Cd] = airfoil_data()
-% AIRFOIL_DATA Returns lift and drag coefficients for representative DU-series airfoil
+function airfoil_db = airfoil_data()
+% AIRFOIL_DATA Returns lift and drag coefficients for all DU-series airfoils
 %
-% Outputs:
-%   alpha - Angle of attack [deg], vector
-%   Cl    - Lift coefficient [-], vector same size as alpha
-%   Cd    - Drag coefficient [-], vector same size as alpha
+% Output:
+%   airfoil_db - Structure containing airfoil data for each airfoil type
+%                Fields: DU97_W_300, DU91_W2_250, DU93_W_210, DU96_W_180, circle
+%                Each field contains subfields: alpha, Cl, Cd
 %
-% NOTE: These are ASSUMED values based on typical DU-series airfoil characteristics
-%       Real airfoil data should be obtained from:
-%         - TU Delft airfoil database
-%         - Wind tunnel measurements
-%         - CFD calculations
-%       See ASSUMPTIONS.md for details
-%
-% Representative airfoil: DU 93-W-210 family characteristics
-% Reynolds number: Re ~ 3 million (typical mid-span)
+% Data loaded from CSV files in WindTurbineSpec directory:
+%   - DU97-W-300.csv
+%   - DU91-W2-250.csv
+%   - DU93-W-210.csv
+%   - DU96-W-180.csv
+%   - circle (synthetic data for root sections)
 %
 % Author: First Run Prototype
 % Date: October 15, 2025
+% Updated: October 19, 2025 - Load real airfoil data from CSV files
 
-%% Angle of attack range
-alpha = (-10:0.5:25)';  % From -10° to 25° in 0.5° increments
+%% Initialize structure
+airfoil_db = struct();
 
-%% ASSUMED: Lift coefficient Cl(alpha)
-% Characteristics:
-%   - Zero lift at alpha_0 ≈ 0°
-%   - Linear region: Cl ≈ 0.11 per degree (typical for airfoils)
-%   - Maximum lift: Cl_max ≈ 1.4 at alpha ≈ 15°
-%   - Post-stall: Gradual decrease
+%% Base path to CSV files
+% Path: go up from data/ to first_run/ to Project2/ then to WindTurbineSpec/
+project_root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+base_path = fullfile(project_root, 'WindTurbineSpec');
 
-% Initialize
-Cl = zeros(size(alpha));
+%% Load DU97-W-300
+airfoil_file = fullfile(base_path, 'DU97-W-300.csv');
+data = readmatrix(airfoil_file);
+airfoil_db.DU97_W_300.alpha = data(:, 1);  % Angle of attack [deg]
+airfoil_db.DU97_W_300.Cl = data(:, 2);     % Lift coefficient
+airfoil_db.DU97_W_300.Cd = data(:, 3);     % Drag coefficient
 
-for i = 1:length(alpha)
-    a = alpha(i);
+%% Load DU91-W2-250
+airfoil_file = fullfile(base_path, 'DU91-W2-250.csv');
+data = readmatrix(airfoil_file);
+airfoil_db.DU91_W2_250.alpha = data(:, 1);
+airfoil_db.DU91_W2_250.Cl = data(:, 2);
+airfoil_db.DU91_W2_250.Cd = data(:, 3);
 
-    if a < -5
-        % Pre-stall negative alpha (linear with reduced slope)
-        Cl(i) = 0.10 * a;
-    elseif a <= 12
-        % Linear region (typical lift curve slope)
-        Cl(i) = 0.11 * a;
-    elseif a <= 15
-        % Near stall (reduce slope toward Cl_max)
-        Cl_12 = 0.11 * 12;  % Cl at 12 degrees
-        Cl_max = 1.4;
-        Cl(i) = Cl_12 + (Cl_max - Cl_12) * (a - 12) / (15 - 12);
-    else
-        % Post-stall (gradual decrease)
-        Cl_max = 1.4;
-        Cl(i) = Cl_max - 0.06 * (a - 15);
-    end
-end
+%% Load DU93-W-210
+airfoil_file = fullfile(base_path, 'DU93-W-210.csv');
+data = readmatrix(airfoil_file);
+airfoil_db.DU93_W_210.alpha = data(:, 1);
+airfoil_db.DU93_W_210.Cl = data(:, 2);
+airfoil_db.DU93_W_210.Cd = data(:, 3);
 
-%% ASSUMED: Drag coefficient Cd(alpha)
-% Characteristics:
-%   - Minimum drag: Cd_min ≈ 0.010 at alpha ≈ 2°
-%   - Quadratic increase in attached flow region
-%   - Sharp increase in stall region (alpha > 15°)
+%% Load DU96-W-180
+airfoil_file = fullfile(base_path, 'DU96-W-180.csv');
+data = readmatrix(airfoil_file);
+airfoil_db.DU96_W_180.alpha = data(:, 1);
+airfoil_db.DU96_W_180.Cl = data(:, 2);
+airfoil_db.DU96_W_180.Cd = data(:, 3);
 
-% Initialize
-Cd = zeros(size(alpha));
+%% Create synthetic "circle" airfoil for root sections
+% Root sections are cylindrical (non-aerodynamic structural components)
+% Use simple flat plate / cylinder characteristics
+alpha_circle = (-20:2:40)';  % Wide range for robustness
+Cl_circle = zeros(size(alpha_circle));  % No lift for circular section
+Cd_circle = 1.2 * ones(size(alpha_circle));  % High drag (typical for cylinder)
 
-for i = 1:length(alpha)
-    a = alpha(i);
-
-    if a < -5
-        % High drag at negative angles
-        Cd(i) = 0.020 + 0.0008 * (a + 5)^2;
-    elseif a <= 15
-        % Attached flow: quadratic drag polar
-        Cd(i) = 0.010 + 0.0002 * (a - 2)^2;
-    else
-        % Post-stall: high drag
-        Cd_15 = 0.010 + 0.0002 * (15 - 2)^2;
-        Cd(i) = Cd_15 + 0.02 * (a - 15) + 0.001 * (a - 15)^2;
-    end
-end
-
-% Ensure Cd stays positive and reasonable
-Cd = max(Cd, 0.008);   % Minimum Cd
-Cd = min(Cd, 2.0);     % Maximum Cd (very high but physical)
-
-%% Validation checks
-if any(isnan(Cl)) || any(isnan(Cd))
-    error('airfoil_data:NaN', 'NaN values detected in airfoil data');
-end
-
-if any(Cd < 0)
-    error('airfoil_data:NegativeCd', 'Drag coefficient cannot be negative');
-end
+airfoil_db.circle.alpha = alpha_circle;
+airfoil_db.circle.Cl = Cl_circle;
+airfoil_db.circle.Cd = Cd_circle;
 
 %% Display summary
-fprintf('Airfoil Data Generated:\n');
-fprintf('  Angle of attack range: %.1f° to %.1f°\n', min(alpha), max(alpha));
-fprintf('  Lift coefficient range: %.3f to %.3f\n', min(Cl), max(Cl));
-fprintf('  Drag coefficient range: %.4f to %.4f\n', min(Cd), max(Cd));
-fprintf('  Cl_max: %.3f at alpha ≈ %.1f°\n', max(Cl), alpha(Cl == max(Cl)));
-fprintf('  Cd_min: %.4f at alpha ≈ %.1f°\n', min(Cd), alpha(Cd == min(Cd)));
-fprintf('\n  *** ASSUMED VALUES - representative DU-series airfoil ***\n');
-fprintf('  *** See ASSUMPTIONS.md for details ***\n\n');
+airfoil_names = fieldnames(airfoil_db);
+fprintf('Airfoil Database Loaded:\n');
+fprintf('  Number of airfoils: %d\n', length(airfoil_names));
+for i = 1:length(airfoil_names)
+    name = airfoil_names{i};
+    alpha_range = airfoil_db.(name).alpha;
+    Cl_range = airfoil_db.(name).Cl;
+    Cd_range = airfoil_db.(name).Cd;
+
+    fprintf('  %s:\n', strrep(name, '_', '-'));
+    fprintf('    Alpha: [%.1f, %.1f]°  ', min(alpha_range), max(alpha_range));
+    fprintf('Cl: [%.3f, %.3f]  ', min(Cl_range), max(Cl_range));
+    fprintf('Cd: [%.4f, %.4f]\n', min(Cd_range), max(Cd_range));
+end
+fprintf('\n  *** Real airfoil data from CSV files ***\n\n');
 
 end

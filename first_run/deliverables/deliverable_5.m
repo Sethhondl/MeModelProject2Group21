@@ -24,20 +24,22 @@ specs = turbine_specs();
 
 %% Extract tower parameters
 H = specs.tower.height;               % Tower height [m]
-D_base = specs.tower.base_diameter;   % Base diameter [m]
-D_top = specs.tower.top_diameter;     % Top diameter [m]
-t = specs.tower.wall_thickness;       % Wall thickness [m]
 E = specs.tower.E;                    % Young's modulus [Pa]
 sigma_y = specs.tower.yield_strength; % Yield strength [Pa]
 rho_steel = specs.tower.density;      % Steel density [kg/m³]
 m_RNA = specs.RNA_mass;               % RNA mass [kg]
 g = 9.81;                             % Gravity [m/s²]
 
+% Load actual tower geometry arrays from CSV data
+z_tower = specs.tower.z;                      % Height stations [m]
+D_tower = specs.tower.outer_diameter;         % Outer diameter at each station [m]
+t_tower = specs.tower.wall_thickness;         % Wall thickness at each station [m]
+
 fprintf('\n--- Tower Specifications ---\n');
 fprintf('  Height: %.1f m\n', H);
-fprintf('  Base diameter: %.2f m\n', D_base);
-fprintf('  Top diameter: %.2f m\n', D_top);
-fprintf('  Wall thickness: %.1f mm\n', t * 1000);
+fprintf('  Base diameter: %.2f m\n', D_tower(1));
+fprintf('  Top diameter: %.2f m\n', D_tower(end));
+fprintf('  Wall thickness: %.1f - %.1f mm (variable)\n', min(t_tower) * 1000, max(t_tower) * 1000);
 fprintf('  Material: %s (σ_y = %.0f MPa)\n', specs.tower.material, sigma_y / 1e6);
 
 %% Loading conditions
@@ -49,13 +51,14 @@ fprintf('  Wind velocity: %.2f m/s\n', V_wind);
 fprintf('  Rotor thrust: %.1f kN\n', F_thrust / 1e3);
 fprintf('  RNA weight: %.1f kN\n', W_RNA / 1e3);
 
-%% Discretize tower along height
+%% Discretize tower along height for analysis
 n_stations = 50;
 z = linspace(0, H, n_stations)';  % Height from base [m]
 
-% Tower diameter at each height (linear taper)
-D = D_base + (D_top - D_base) * (z / H);
-D_inner = D - 2*t;
+% Interpolate tower geometry from CSV data to analysis stations
+D = interp1(z_tower, D_tower, z, 'pchip');  % Outer diameter at each station [m]
+t = interp1(z_tower, t_tower, z, 'pchip');  % Wall thickness at each station [m]
+D_inner = D - 2*t;                           % Inner diameter [m]
 
 % Second moment of area at each height (circular tube)
 I = (pi / 64) * (D.^4 - D_inner.^4);

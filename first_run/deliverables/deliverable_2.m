@@ -20,8 +20,8 @@ addpath('../data');
 addpath('../bem_solver');
 
 specs = turbine_specs();
-[r, chord, twist] = blade_geometry(specs, 25);
-[alpha_data, Cl_data, Cd_data] = airfoil_data();
+[r, chord, twist, airfoil_names] = blade_geometry(specs);
+airfoil_db = airfoil_data();
 
 %% Operating conditions (ASSUMED - CHECK CANVAS!)
 V_wind = 12;          % Wind velocity [m/s] (ASSUMED)
@@ -59,7 +59,7 @@ for i = 1:n_pitch
     % Suppress warnings for cleaner output
     warning('off', 'BEM:AlphaOutOfRange');
 
-    bem_results = BEM_solver(V_wind, omega_fixed, pitch, specs, r, chord, twist, alpha_data, Cl_data, Cd_data);
+    bem_results = BEM_solver(V_wind, omega_fixed, pitch, specs, r, chord, twist, airfoil_db, airfoil_names);
 
     Cp_values(i) = bem_results.Cp;
     Ct_values(i) = bem_results.Ct;

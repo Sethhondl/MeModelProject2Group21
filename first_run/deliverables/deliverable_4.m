@@ -21,8 +21,8 @@ addpath('../data');
 addpath('../bem_solver');
 
 specs = turbine_specs();
-[r, chord, twist] = blade_geometry(specs, 25);
-[alpha_data, Cl_data, Cd_data] = airfoil_data();
+[r, chord, twist, airfoil_names] = blade_geometry(specs);
+airfoil_db = airfoil_data();
 
 %% Operating conditions
 V_wind = 18;          % Wind velocity [m/s] (ASSUMED - CHECK CANVAS!)
@@ -39,7 +39,7 @@ omega = rpm * 2 * pi / 60;
 
 %% First, check power at zero pitch
 fprintf('Checking power at zero pitch...\n');
-bem_0 = BEM_solver(V_wind, omega, 0, specs, r, chord, twist, alpha_data, Cl_data, Cd_data);
+bem_0 = BEM_solver(V_wind, omega, 0, specs, r, chord, twist, airfoil_db, airfoil_names);
 fprintf('  Power at 0° pitch: %.3f MW\n', bem_0.Power / 1e6);
 
 if bem_0.Power <= rated_power
@@ -64,7 +64,7 @@ else
     for i = 1:n_pitch
         pitch = pitch_angles(i);
 
-        bem_results = BEM_solver(V_wind, omega, pitch, specs, r, chord, twist, alpha_data, Cl_data, Cd_data);
+        bem_results = BEM_solver(V_wind, omega, pitch, specs, r, chord, twist, airfoil_db, airfoil_names);
 
         Power_values(i) = bem_results.Power;
         Cp_values(i) = bem_results.Cp;
@@ -103,7 +103,7 @@ else
 
     %% Run BEM at required pitch for exact results
     fprintf('\nRunning BEM at required pitch angle (%.3f deg)...\n', pitch_required);
-    bem_control = BEM_solver(V_wind, omega, pitch_required, specs, r, chord, twist, alpha_data, Cl_data, Cd_data);
+    bem_control = BEM_solver(V_wind, omega, pitch_required, specs, r, chord, twist, airfoil_db, airfoil_names);
 end
 
 %% Package results

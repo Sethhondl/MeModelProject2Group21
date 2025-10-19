@@ -28,27 +28,41 @@ specs.num_blades = 3;               % Number of blades [-]
 specs.hub_radius = 2.4;             % Hub radius [m] (ASSUMED: 5% of R)
 specs.blade_length = specs.rotor_radius - specs.hub_radius;  % Blade length [m]
 
-%% Environmental Conditions (ASSUMED: Standard atmosphere)
-specs.air_density = 1.225;          % Air density [kg/m³] (ASSUMED: sea level)
-specs.kinematic_viscosity = 1.46e-5; % Kinematic viscosity [m²/s] (ASSUMED: 15°C)
+%% Environmental Conditions (From MatrialProperties.png)
+specs.air_density = 1.1;            % Air density [kg/m³]
+specs.dynamic_viscosity = 1.8e-5;   % Dynamic viscosity [N·s/m²]
+specs.kinematic_viscosity = specs.dynamic_viscosity / specs.air_density;  % [m²/s]
 
 %% Derived Parameters
 specs.swept_area = pi * specs.rotor_radius^2;  % Rotor swept area [m²]
 specs.omega_min = specs.rotor_speed_min * 2*pi/60;  % Min angular velocity [rad/s]
 specs.omega_max = specs.rotor_speed_max * 2*pi/60;  % Max angular velocity [rad/s]
 
-%% Tower Structural Parameters (Based on Research)
-% Tower dimensions scaled from Vestas V90-3MW (similar 2.5MW class, 80m hub)
-% Mass properties scaled from GE 1.5MW with industry scaling relationships
+%% Tower Structural Parameters (From towerSpecs.csv and MatrialProperties.png)
 specs.tower = struct();
-specs.tower.height = 80;            % Tower height [m] (given in specs)
-specs.tower.base_diameter = 4.0;    % Base diameter [m] (scaled from Vestas V90-3MW: 3.98m)
-specs.tower.top_diameter = 2.3;     % Top diameter [m] (from Vestas V90-3MW reference)
-specs.tower.wall_thickness = 0.035; % Wall thickness [m] (typical for 2.5MW class: 30-40mm)
-specs.tower.material = 'S355';      % Steel grade (industry standard)
+
+% Load tower geometry from CSV
+% Path: go up from data/ to first_run/ to Project2/ then to WindTurbineSpec/
+project_root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+tower_csv_path = fullfile(project_root, 'WindTurbineSpec', 'towerSpecs.csv');
+tower_data = readmatrix(tower_csv_path);
+
+% Extract and convert units (mm to m)
+specs.tower.z = tower_data(:, 1) / 1000;           % Height from base [m]
+specs.tower.outer_diameter = tower_data(:, 2) / 1000;  % Outer diameter [m]
+specs.tower.wall_thickness = tower_data(:, 3) / 1000;  % Wall thickness [m]
+specs.tower.height = max(specs.tower.z);           % Total tower height [m]
+
+% Convenience values for simple calculations
+specs.tower.base_diameter = specs.tower.outer_diameter(1);  % Base diameter [m]
+specs.tower.top_diameter = specs.tower.outer_diameter(end); % Top diameter [m]
+
+% Material properties: ASTM A572 Grade 50 (from MatrialProperties.png)
+specs.tower.material = 'ASTM A572 Grade 50';  % Steel grade
 specs.tower.E = 200e9;              % Young's modulus [Pa] (steel property)
-specs.tower.yield_strength = 355e6; % Yield strength [Pa] (S355 specification)
-specs.tower.density = 7850;         % Steel density [kg/m³] (steel property)
+specs.tower.yield_strength = 345e6; % Yield strength [Pa] (345 MPa from spec)
+specs.tower.tensile_strength = 450e6; % Tensile strength [Pa] (450 MPa from spec)
+specs.tower.density = 7850;         % Steel density [kg/m³] (from spec)
 specs.tower.poisson = 0.3;          % Poisson's ratio [-] (steel property)
 
 %% Mass Properties (Scaled from Industry Data)
@@ -66,7 +80,8 @@ fprintf('  Rated Power: %.2f MW\n', specs.rated_power/1e6);
 fprintf('  Rotor Radius: %.1f m\n', specs.rotor_radius);
 fprintf('  Swept Area: %.1f m²\n', specs.swept_area);
 fprintf('  Number of Blades: %d\n', specs.num_blades);
-fprintf('  Air Density: %.3f kg/m³\n', specs.air_density);
-fprintf('\n  *** Some values are ASSUMED - see ASSUMPTIONS.md ***\n\n');
+fprintf('  Air Density: %.2f kg/m³\n', specs.air_density);
+fprintf('  Tower: %s (%.1f m, %d stations)\n', specs.tower.material, specs.tower.height, length(specs.tower.z));
+fprintf('\n  *** Using real specifications from CSV files ***\n\n');
 
 end

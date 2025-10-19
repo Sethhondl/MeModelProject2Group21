@@ -20,8 +20,8 @@ addpath('../data');
 addpath('../bem_solver');
 
 specs = turbine_specs();
-[r, chord, twist] = blade_geometry(specs, 25);
-[alpha_data, Cl_data, Cd_data] = airfoil_data();
+[r, chord, twist, airfoil_names] = blade_geometry(specs);
+airfoil_db = airfoil_data();
 
 %% Baseline operating conditions (from project document)
 V_wind = 10;          % Wind velocity [m/s]
@@ -34,7 +34,7 @@ omega = rpm * 2 * pi / 60;
 fprintf('Running BEM solver at baseline conditions...\n');
 
 %% Run BEM solver
-bem_results = BEM_solver(V_wind, omega, pitch_angle, specs, r, chord, twist, alpha_data, Cl_data, Cd_data);
+bem_results = BEM_solver(V_wind, omega, pitch_angle, specs, r, chord, twist, airfoil_db, airfoil_names);
 
 %% Package results
 results = struct();
