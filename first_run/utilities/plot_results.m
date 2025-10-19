@@ -4,6 +4,7 @@ function plot_results(results, plot_type, varargin)
 % Inputs:
 %   results   - Results structure from BEM_solver or deliverable functions
 %   plot_type - Type of plot to generate:
+%               'radial_distributions' - Radial distributions (a, alpha, Re, etc.) (Deliverable 1)
 %               'pitch_sweep'    - Cp vs pitch angle (Deliverable 2)
 %               '2d_optimization' - Cp contour plot (Deliverable 3)
 %               'power_limiting'  - Power vs pitch angle (Deliverable 4)
@@ -21,6 +22,60 @@ set(0, 'DefaultLineLineWidth', 2);
 
 %% Generate plot based on type
 switch plot_type
+    case 'radial_distributions'
+        % Deliverable 1: Radial distributions of BEM quantities
+        % Extract data from bem_details
+        bem = results.bem_details;
+        r = varargin{1};  % Radial positions passed as additional argument
+
+        % Create figure with 4 subplots
+        figure('Position', [100, 100, 1200, 900]);
+
+        % Subplot 1: Induction factors (a and a')
+        subplot(2, 2, 1);
+        plot(r, bem.a, 'b-o', 'LineWidth', 2, 'MarkerSize', 4);
+        hold on;
+        plot(r, bem.ap, 'r-s', 'LineWidth', 2, 'MarkerSize', 4);
+        xlabel('Radial Position, r [m]');
+        ylabel('Induction Factor [-]');
+        title('Axial and Tangential Induction Factors');
+        legend('Axial (a)', 'Tangential (a'')', 'Location', 'best');
+        grid on;
+
+        % Subplot 2: Angle of attack
+        subplot(2, 2, 2);
+        plot(r, bem.alpha, 'g-o', 'LineWidth', 2, 'MarkerSize', 4);
+        xlabel('Radial Position, r [m]');
+        ylabel('Angle of Attack, \alpha [deg]');
+        title('Angle of Attack Distribution');
+        grid on;
+        % Add stall indication line (typical ~15 deg)
+        yline(15, 'r--', 'Typical Stall Angle', 'LineWidth', 1.5);
+
+        % Subplot 3: Reynolds number
+        subplot(2, 2, 3);
+        plot(r, bem.Re / 1e6, 'm-o', 'LineWidth', 2, 'MarkerSize', 4);
+        xlabel('Radial Position, r [m]');
+        ylabel('Reynolds Number [×10^6]');
+        title('Reynolds Number Distribution');
+        grid on;
+        % Add reference line for typical wind tunnel Re
+        yline(3, 'k--', 'Typical Wind Tunnel Re', 'LineWidth', 1.5);
+
+        % Subplot 4: Tip loss factor
+        subplot(2, 2, 4);
+        plot(r, bem.F, 'c-o', 'LineWidth', 2, 'MarkerSize', 4);
+        xlabel('Radial Position, r [m]');
+        ylabel('Prandtl Tip Loss Factor, F [-]');
+        title('Tip Loss Correction Factor');
+        grid on;
+        ylim([0, 1.1]);
+
+        % Overall title
+        sgtitle(sprintf('Radial Distributions (V = %.1f m/s, \\omega = %.1f rpm, \\beta = %.1f°)', ...
+            bem.V_wind, results.omega * 60 / (2*pi), bem.pitch_angle), ...
+            'FontSize', 14, 'FontWeight', 'bold');
+
     case 'pitch_sweep'
         % Deliverable 2: Cp vs pitch angle
         pitch_angles = results.pitch_angles;

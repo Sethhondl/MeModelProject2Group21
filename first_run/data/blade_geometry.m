@@ -19,8 +19,20 @@ function [r, chord, twist, airfoil_names] = blade_geometry(specs, num_stations)
 
 %% Load blade profile from CSV
 % Path: go up from data/ to first_run/ to Project2/ then to WindTurbineSpec/
-project_root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+% Get path to this file (blade_geometry.m in first_run/data/)
+this_file = mfilename('fullpath');
+% Go up: data/ -> first_run/ -> Project2/
+data_dir = fileparts(this_file);           % .../first_run/data
+first_run_dir = fileparts(data_dir);       % .../first_run
+project_root = fileparts(first_run_dir);   % .../Project2
 blade_csv_path = fullfile(project_root, 'WindTurbineSpec', 'BladeProfile.csv');
+
+% Debug output
+fprintf('  Loading blade geometry from: %s\n', blade_csv_path);
+if ~isfile(blade_csv_path)
+    error('Blade profile file not found at: %s', blade_csv_path);
+end
+
 blade_data = readtable(blade_csv_path, 'VariableNamingRule', 'preserve');
 
 % Extract data and convert units (mm to m)

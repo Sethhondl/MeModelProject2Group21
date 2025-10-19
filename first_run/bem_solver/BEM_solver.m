@@ -24,6 +24,10 @@ function results = BEM_solver(V_wind, omega, pitch_angle, specs, r, chord, twist
 %       .ap         - Tangential induction factors at each station [-]
 %       .alpha      - Angles of attack at each station [deg]
 %       .phi        - Flow angles at each station [deg]
+%       .Cl         - Lift coefficients at each station [-]
+%       .Cd         - Drag coefficients at each station [-]
+%       .F          - Prandtl tip loss factors at each station [-]
+%       .Re         - Reynolds numbers at each station [-]
 %       .converged  - Convergence flag for each station (1=converged, 0=failed)
 %
 % Method: Iterative BEM with Prandtl tip loss and Glauert correction
@@ -35,6 +39,7 @@ function results = BEM_solver(V_wind, omega, pitch_angle, specs, r, chord, twist
 R = specs.rotor_radius;
 B = specs.num_blades;
 rho = specs.air_density;
+mu = specs.dynamic_viscosity;  % Dynamic viscosity for Reynolds number
 A = specs.swept_area;
 
 % Number of blade elements
@@ -54,6 +59,7 @@ dT = zeros(n_elements, 1);     % Thrust per blade element [N]
 dQ = zeros(n_elements, 1);     % Torque per blade element [N·m]
 converged = ones(n_elements, 1);  % Convergence flag
 V_local_array = zeros(n_elements, 1);  % Local wind speed at each element [m/s]
+Re = zeros(n_elements, 1);     % Reynolds number at each element [-]
 
 %% Convergence parameters
 max_iter = 500;
@@ -205,6 +211,10 @@ for i = 1:n_elements
     V_rel = sqrt((V_local_array(i) * (1 - a(i)))^2 + (omega * r(i) * (1 + ap(i)))^2);
     dr = 0;  % Will calculate differential from integration
 
+    % Calculate Reynolds number at this station
+    % Re = rho * V_rel * chord / mu
+    Re(i) = rho * V_rel * chord(i) / mu;
+
     % Differential thrust and torque (will be integrated later)
     dT(i) = 0.5 * rho * V_rel^2 * chord(i) * Cn(i);  % [N/m] per blade
     dQ(i) = 0.5 * rho * V_rel^2 * chord(i) * Ct_local(i) * r(i);  % [N·m/m] per blade
@@ -266,6 +276,7 @@ results.phi = rad2deg(phi);
 results.Cl = Cl;
 results.Cd = Cd;
 results.F = F;
+results.Re = Re;  % Reynolds number at each station
 results.converged = converged;
 results.V_wind = V_wind;
 results.omega = omega;

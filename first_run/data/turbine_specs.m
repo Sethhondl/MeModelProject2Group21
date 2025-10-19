@@ -55,8 +55,20 @@ specs.tower = struct();
 
 % Load tower geometry from CSV
 % Path: go up from data/ to first_run/ to Project2/ then to WindTurbineSpec/
-project_root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+% Get path to this file (turbine_specs.m in first_run/data/)
+this_file = mfilename('fullpath');
+% Go up: data/ -> first_run/ -> Project2/
+data_dir = fileparts(this_file);           % .../first_run/data
+first_run_dir = fileparts(data_dir);       % .../first_run
+project_root = fileparts(first_run_dir);   % .../Project2
 tower_csv_path = fullfile(project_root, 'WindTurbineSpec', 'towerSpecs.csv');
+
+% Debug output
+fprintf('  Loading tower specs from: %s\n', tower_csv_path);
+if ~isfile(tower_csv_path)
+    error('Tower specs file not found at: %s', tower_csv_path);
+end
+
 tower_data = readmatrix(tower_csv_path);
 
 % Extract and convert units (mm to m)
@@ -76,6 +88,9 @@ specs.tower.yield_strength = 345e6; % Yield strength [Pa] (345 MPa from spec)
 specs.tower.tensile_strength = 450e6; % Tensile strength [Pa] (450 MPa from spec)
 specs.tower.density = 7850;         % Steel density [kg/m³] (from spec)
 specs.tower.poisson = 0.3;          % Poisson's ratio [-] (steel property)
+specs.tower.Cd = 0.7;               % Drag coefficient [-] (smooth circular cylinder)
+                                     % Typical values: 0.5-1.2 for circular cylinders
+                                     % 0.7 is standard for smooth cylinder in turbulent flow
 
 %% Mass Properties (Scaled from Industry Data)
 % Scaled from GE 1.5MW (nacelle 56t, rotor 36t) to 2.5MW using power scaling

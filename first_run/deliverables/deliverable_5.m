@@ -66,12 +66,61 @@ I = (pi / 64) * (D.^4 - D_inner.^4);
 % Distance from neutral axis to outer fiber
 c = D / 2;
 
-%% Calculate bending moment distribution
-% M(z) = F_thrust * (H - z)  [point load at top]
-% Note: Neglecting distributed wind load on tower for simplicity
-% (could add this as q(z) = 0.5 * rho * Cd * D(z) * V^2)
+%% Calculate wind speed profile on tower (with atmospheric boundary layer)
+% Apply same power law wind shear model used in BEM analysis
+z_ref = specs.hub_height;         % Reference height [m]
+alpha = specs.shear_exponent;     % Shear exponent (0.14 for open terrain)
+V_tower = V_wind * (z / z_ref).^alpha;  % Wind speed at each tower station [m/s]
 
-M = F_thrust * (H - z);  % Bending moment [N·m]
+%% Calculate distributed wind drag load on tower
+% q(z) = 0.5 * rho * Cd * D(z) * V(z)^2  [N/m]
+rho = specs.air_density;          % Air density [kg/m³]
+Cd_tower = specs.tower.Cd;        % Drag coefficient for circular cylinder
+q = 0.5 * rho * Cd_tower * D .* V_tower.^2;  % Distributed drag load [N/m]
+
+fprintf('\n--- Tower Wind Loading ---\n');
+fprintf('  Wind shear exponent: α = %.2f\n', alpha);
+fprintf('  Drag coefficient: Cd = %.2f\n', Cd_tower);
+fprintf('  Wind at base (z=%.1f m): %.2f m/s\n', z(1), V_tower(1));
+fprintf('  Wind at top (z=%.1f m): %.2f m/s\n', z(end), V_tower(end));
+fprintf('  Max distributed load: %.2f N/m (at top)\n', max(q));
+
+%% Calculate bending moment distribution
+% M(z) = M_thrust(z) + M_drag(z)
+%
+% Point load contribution (rotor thrust at top):
+%   M_thrust(z) = F_thrust * (H - z)
+%
+% Distributed load contribution (tower drag):
+%   M_drag(z) = ∫[z to H] q(z') * (z' - z) dz'
+%
+% Total moment combines both effects
+
+% Point load moment from thrust
+M_thrust = F_thrust * (H - z);
+
+% Distributed load moment from tower drag (numerical integration)
+M_drag = zeros(size(z));
+for i = 1:n_stations
+    % For each station, integrate distributed load from this point to top
+    % M_drag(z_i) = ∫[z_i to H] q(z') * (z' - z_i) dz'
+    z_above = z(i:end);           % Heights from current point to top
+    q_above = q(i:end);           % Distributed load above current point
+    moment_arm = z_above - z(i);  % Moment arm for each element
+
+    % Trapezoidal integration
+    integrand = q_above .* moment_arm;
+
+    % Handle edge cases: need at least 2 points for trapz
+    if length(z_above) > 1
+        M_drag(i) = trapz(z_above, integrand);
+    else
+        M_drag(i) = 0;  % At top, no load above
+    end
+end
+
+% Total bending moment
+M = M_thrust + M_drag;
 
 %% Calculate bending stress
 % sigma = M * c / I
@@ -120,6 +169,10 @@ results.RNA_weight = W_RNA;
 results.z = z;
 results.D = D;
 results.I = I;
+results.V_tower = V_tower;
+results.q = q;
+results.M_thrust = M_thrust;
+results.M_drag = M_drag;
 results.M = M;
 results.stress_max = stress_max;
 results.stress_max_value = stress_max_value;
@@ -132,12 +185,26 @@ results.deflection_ratio = deflection_tip / H;
 
 %% Display results
 fprintf('\n--- STRUCTURAL ANALYSIS RESULTS ---\n');
-fprintf('Maximum Bending Stress:\n');
+
+% Moment contribution analysis (at base where moment is maximum)
+M_thrust_base = M_thrust(1);
+M_drag_base = M_drag(1);
+M_total_base = M(1);
+thrust_contribution = M_thrust_base / M_total_base * 100;
+drag_contribution = M_drag_base / M_total_base * 100;
+
+fprintf('\nBending Moment at Tower Base:\n');
+fprintf('  From rotor thrust:     %.1f kN·m (%.1f%%)\n', M_thrust_base / 1e3, thrust_contribution);
+fprintf('  From tower drag:       %.1f kN·m (%.1f%%)\n', M_drag_base / 1e3, drag_contribution);
+fprintf('  Total moment:          %.1f kN·m\n', M_total_base / 1e3);
+
+fprintf('\nMaximum Bending Stress:\n');
 fprintf('  Location:              z = %.2f m (%.1f%% of height)\n', ...
     z_max_stress, 100 * z_max_stress / H);
 fprintf('  Stress:                %.2f MPa\n', stress_max_value / 1e6);
 fprintf('  Yield Strength:        %.2f MPa\n', sigma_y / 1e6);
 fprintf('  Factor of Safety:      %.2f\n', factor_of_safety);
+
 fprintf('\nDeflection:\n');
 fprintf('  Tower tip deflection:  %.1f mm (%.3f m)\n', deflection_tip * 1000, deflection_tip);
 fprintf('  Deflection/Height:     %.4f (%.3f%%)\n', results.deflection_ratio, 100 * results.deflection_ratio);

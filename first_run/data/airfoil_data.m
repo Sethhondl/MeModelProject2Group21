@@ -22,8 +22,15 @@ airfoil_db = struct();
 
 %% Base path to CSV files
 % Path: go up from data/ to first_run/ to Project2/ then to WindTurbineSpec/
-project_root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+% Get path to this file (airfoil_data.m in first_run/data/)
+this_file = mfilename('fullpath');
+% Go up: data/ -> first_run/ -> Project2/
+data_dir = fileparts(this_file);           % .../first_run/data
+first_run_dir = fileparts(data_dir);       % .../first_run
+project_root = fileparts(first_run_dir);   % .../Project2
 base_path = fullfile(project_root, 'WindTurbineSpec');
+
+fprintf('  Loading airfoil data from: %s\n', base_path);
 
 %% Load DU97-W-300
 airfoil_file = fullfile(base_path, 'DU97-W-300.csv');

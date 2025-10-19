@@ -18,6 +18,7 @@ fprintf('\n=== DELIVERABLE 1: Baseline Performance ===\n');
 %% Load turbine specifications and data
 addpath('../data');
 addpath('../bem_solver');
+addpath('../utilities');
 
 specs = turbine_specs();
 [r, chord, twist, airfoil_names] = blade_geometry(specs);
@@ -72,5 +73,9 @@ else
     fprintf('⚠ Ct outside typical range [0.5, 1.0]\n');
 end
 fprintf('\n');
+
+%% Generate radial distribution plots
+fprintf('Generating radial distribution plots...\n');
+plot_results(results, 'radial_distributions', r);
 
 end

@@ -73,12 +73,19 @@ This document catalogs all assumptions made for the first-run implementation of 
 - **Impact:** Moderate; drag is secondary to lift for power production but affects optimal pitch angle
 - **What's Needed:** Actual C_d vs α table at operating Reynolds number
 
-### Reynolds Number
-- **Assumed Value:** Re = 3 × 10⁶ (constant for all blade stations)
-- **Justification:** Typical mid-span Reynolds number for large wind turbines
-- **Actual Range:** Re varies from ~2×10⁶ at root to ~5×10⁶ at tip
-- **Impact:** Low; airfoil characteristics relatively insensitive to Re in this range (±3-5%)
-- **What's Needed:** Re-specific airfoil data or corrections if available
+### Reynolds Number Variation
+- **Simplified Approach:** Use airfoil data as-is without Re-specific corrections
+- **Actual Variation:** Re = ρ·V_rel·c / μ varies from ~2×10⁶ at root to ~6×10⁶ at mid-blade
+  - Increases toward mid-blade as rotational velocity effect dominates
+  - Decreases at extreme tip as chord becomes very small
+  - Peak Re ≈ 5-6 × 10⁶ at r = 30-40 m
+- **Justification:**
+  - Airfoil data represents wind tunnel Re ≈ 3-6 × 10⁶ (good overlap with operating conditions)
+  - C_l relatively insensitive to Re in this range (±2-3%)
+  - C_d more sensitive but still moderate (±5-10% in C_d,min)
+  - Standard practice for BEM analysis
+- **Impact:** Effect on power prediction ±3-5%, small compared to BEM methodology uncertainty (±10-15%)
+- **What's Needed:** Could calculate local Re and apply corrections (more advanced, minimal benefit for this project)
 
 ### Angle of Attack Range
 - **Assumed Value:** -10° to 25° (with extrapolation warnings)
