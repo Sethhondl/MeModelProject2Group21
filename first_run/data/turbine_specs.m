@@ -33,6 +33,18 @@ specs.air_density = 1.1;            % Air density [kg/m³]
 specs.dynamic_viscosity = 1.8e-5;   % Dynamic viscosity [N·s/m²]
 specs.kinematic_viscosity = specs.dynamic_viscosity / specs.air_density;  % [m²/s]
 
+%% Atmospheric Boundary Layer Wind Shear Parameters
+% Power law model: V(z) = V_ref × (z/z_ref)^α
+specs.wind_shear_enabled = true;    % Enable wind shear modeling
+specs.shear_exponent = 0.14;        % Shear exponent α (0.14 = open/rural terrain)
+                                     % Typical values:
+                                     %   0.10 = smooth/water
+                                     %   0.14 = open terrain (used here)
+                                     %   0.20 = suburban
+                                     %   0.30 = urban/forest
+specs.wind_ref_height = specs.hub_height;  % Reference height for wind speed [m]
+                                            % V_wind in BEM solver refers to speed at this height
+
 %% Derived Parameters
 specs.swept_area = pi * specs.rotor_radius^2;  % Rotor swept area [m²]
 specs.omega_min = specs.rotor_speed_min * 2*pi/60;  % Min angular velocity [rad/s]
@@ -82,6 +94,11 @@ fprintf('  Swept Area: %.1f m²\n', specs.swept_area);
 fprintf('  Number of Blades: %d\n', specs.num_blades);
 fprintf('  Air Density: %.2f kg/m³\n', specs.air_density);
 fprintf('  Tower: %s (%.1f m, %d stations)\n', specs.tower.material, specs.tower.height, length(specs.tower.z));
+if specs.wind_shear_enabled
+    fprintf('  Wind Shear: Enabled (α = %.2f, power law)\n', specs.shear_exponent);
+else
+    fprintf('  Wind Shear: Disabled (uniform wind field)\n');
+end
 fprintf('\n  *** Using real specifications from CSV files ***\n\n');
 
 end

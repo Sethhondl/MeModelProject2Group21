@@ -127,7 +127,11 @@ When implementing BEM code, verify:
 
 **Aerodynamic:**
 - Steady-state flow (no dynamic effects)
-- Uniform wind field (no shear, turbulence, or gusts)
+- Atmospheric boundary layer wind shear modeled using power law (α = 0.14)
+  - Power law: V(z) = V_ref × (z/z_ref)^α
+  - Azimuth-averaged wind speed for each blade element
+  - Accounts for rotating blade seeing different heights
+  - No turbulence, gusts, or wind direction changes
 - Perfect alignment (0° yaw)
 - Rigid blades (no aeroelastic deformation)
 - 2D airfoil data valid (except tip loss correction)

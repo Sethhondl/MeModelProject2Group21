@@ -53,6 +53,7 @@ F = zeros(n_elements, 1);      % Prandtl tip loss factor
 dT = zeros(n_elements, 1);     % Thrust per blade element [N]
 dQ = zeros(n_elements, 1);     % Torque per blade element [N·m]
 converged = ones(n_elements, 1);  % Convergence flag
+V_local_array = zeros(n_elements, 1);  % Local wind speed at each element [m/s]
 
 %% Convergence parameters
 max_iter = 500;
@@ -72,12 +73,23 @@ for i = 1:n_elements
         continue;
     end
 
+    % Calculate local wind speed at this radial position
+    % Accounts for atmospheric boundary layer wind shear
+    if specs.wind_shear_enabled
+        V_local = wind_shear_profile(r(i), V_wind, specs);
+    else
+        V_local = V_wind;  % Uniform wind field (original behavior)
+    end
+
+    % Store local wind speed for force calculations
+    V_local_array(i) = V_local;
+
     % Iteration loop for this blade element
     for iter = 1:max_iter
 
         % Calculate flow angle [rad]
         % phi = atan( V(1-a) / (omega*r*(1+ap)) )
-        numerator = V_wind * (1 - a_old);
+        numerator = V_local * (1 - a_old);
         denominator = omega * r(i) * (1 + ap_old);
 
         if abs(denominator) < 1e-10
@@ -189,7 +201,8 @@ for i = 1:n_elements
     end
 
     % Calculate local forces (per blade)
-    V_rel = sqrt((V_wind * (1 - a(i)))^2 + (omega * r(i) * (1 + ap(i)))^2);
+    % Use local wind speed that accounts for wind shear
+    V_rel = sqrt((V_local_array(i) * (1 - a(i)))^2 + (omega * r(i) * (1 + ap(i)))^2);
     dr = 0;  % Will calculate differential from integration
 
     % Differential thrust and torque (will be integrated later)
