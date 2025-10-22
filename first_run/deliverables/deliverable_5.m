@@ -160,6 +160,92 @@ end
 
 deflection_tip = deflection(end);  % Tip deflection [m]
 
+%% Fatigue Analysis (Dynamic - Miner's Rule)
+% Tower experiences cyclic loading over 20-year design life
+% Using S-N curve approach with cumulative damage (Miner's Rule)
+
+fprintf('\n--- FATIGUE ANALYSIS (Miner''s Rule) ---\n');
+
+% Extract fatigue parameters
+m = specs.tower.fatigue_m;            % S-N curve slope
+logC = specs.tower.fatigue_logC;      % S-N curve intercept log10(C)
+design_life = specs.tower.design_life;  % Design lifetime [years]
+capacity_factor = specs.tower.capacity_factor;  % Capacity factor [-]
+Kt = specs.tower.Kt;                  % Stress concentration factor
+stress_amp_frac = specs.tower.stress_amplitude_fraction;  % Stress amplitude fraction
+
+fprintf('Fatigue Parameters:\n');
+fprintf('  S-N Curve: DNV Class D (m=%.1f, log10(C)=%.2f)\n', m, logC);
+fprintf('  Design life: %d years\n', design_life);
+fprintf('  Capacity factor: %.0f%%\n', capacity_factor * 100);
+fprintf('  Stress concentration factor: %.1f\n', Kt);
+fprintf('  Stress amplitude fraction: %.0f%% of mean stress\n', stress_amp_frac * 100);
+
+% Calculate fatigue stress at critical location (maximum stress location)
+% Tower experiences:
+%   - Mean stress: sigma_mean (from constant thrust/drag loading)
+%   - Stress amplitude: sigma_amplitude (from cyclic blade passing, wake, turbulence)
+% S-N curves apply to stress AMPLITUDE, not mean stress
+sigma_mean = stress_max_value;  % Mean bending stress [Pa]
+sigma_amplitude = Kt * stress_amp_frac * sigma_mean;  % Cyclic stress amplitude [Pa]
+
+fprintf('\nFatigue Stress:\n');
+fprintf('  Location: z = %.2f m (max stress location)\n', z_max_stress);
+fprintf('  Mean stress (constant): %.2f MPa\n', sigma_mean / 1e6);
+fprintf('  Stress amplitude (cyclic): %.2f MPa\n', sigma_amplitude / 1e6);
+
+% Calculate number of operating cycles over design life
+% Tower fatigue is primarily driven by blade passing frequency (3P for 3-bladed rotor)
+% Each blade passing creates wake effects and pressure pulses on tower
+% Use representative rotor speed (mid-range)
+rpm_representative = (specs.rotor_speed_min + specs.rotor_speed_max) / 2;  % [rpm]
+omega_rep = rpm_representative * 2*pi/60;  % [rad/s]
+num_blades = specs.num_blades;  % Number of blades (3)
+
+% Operating hours
+hours_per_year = 365.25 * 24;  % [hours/year]
+total_hours = design_life * hours_per_year * capacity_factor;  % [hours]
+
+% Cycles at 3P frequency (3 stress cycles per rotor revolution for 3 blades)
+cycles_per_hour = rpm_representative * 60 * num_blades;  % [cycles/hour]
+n_cycles = cycles_per_hour * total_hours;   % Total cycles over lifetime
+
+fprintf('\nOperating Cycles:\n');
+fprintf('  Representative rotor speed: %.1f rpm\n', rpm_representative);
+fprintf('  Blade passing frequency: %.0f×RPM = 3P\n', num_blades);
+fprintf('  Operating hours/year: %.0f hr (%.0f%% capacity)\n', ...
+    hours_per_year * capacity_factor, capacity_factor * 100);
+fprintf('  Total operating hours: %.2e hr (%d years)\n', total_hours, design_life);
+fprintf('  Cycles per hour (3P): %.2e\n', cycles_per_hour);
+fprintf('  Total stress cycles: %.2e cycles\n', n_cycles);
+
+% S-N curve: Calculate cycles to failure
+% N = 10^(logC - m * log10(sigma_amplitude))
+% sigma in Pa, but S-N curves typically use MPa, so convert
+sigma_amplitude_MPa = sigma_amplitude / 1e6;  % [MPa]
+N_failure = 10^(logC - m * log10(sigma_amplitude_MPa));  % [cycles]
+
+fprintf('\nS-N Curve Prediction:\n');
+fprintf('  Stress amplitude used: %.2f MPa\n', sigma_amplitude_MPa);
+fprintf('  Cycles to failure: %.2e cycles\n', N_failure);
+
+% Miner's Rule: Cumulative damage
+% D = n / N
+% D < 1.0 means no failure expected
+% D = 1.0 means failure predicted
+% D > 1.0 means failure exceeded
+D = n_cycles / N_failure;
+
+fprintf('\nMiner''s Rule Damage:\n');
+fprintf('  Damage ratio: D = n/N = %.4f\n', D);
+
+% Fatigue safety factor
+% FS_fatigue = 1 / D
+% Industry standard: FS_fatigue > 10 for wind turbines
+FS_fatigue = 1 / D;
+
+fprintf('  Fatigue safety factor: FS = %.2f\n', FS_fatigue);
+
 %% Package results
 results = struct();
 results.tower_height = H;
@@ -182,6 +268,17 @@ results.factor_of_safety = factor_of_safety;
 results.deflection = deflection;
 results.deflection_tip = deflection_tip;
 results.deflection_ratio = deflection_tip / H;
+
+% Fatigue results
+results.fatigue_stress_mean = sigma_mean;
+results.fatigue_stress_amplitude = sigma_amplitude;
+results.fatigue_cycles_total = n_cycles;
+results.fatigue_cycles_to_failure = N_failure;
+results.fatigue_damage_ratio = D;
+results.fatigue_safety_factor = FS_fatigue;
+results.design_life_years = design_life;
+results.capacity_factor = capacity_factor;
+results.stress_amplitude_fraction = stress_amp_frac;
 
 %% Display results
 fprintf('\n--- STRUCTURAL ANALYSIS RESULTS ---\n');
@@ -208,19 +305,53 @@ fprintf('  Factor of Safety:      %.2f\n', factor_of_safety);
 fprintf('\nDeflection:\n');
 fprintf('  Tower tip deflection:  %.1f mm (%.3f m)\n', deflection_tip * 1000, deflection_tip);
 fprintf('  Deflection/Height:     %.4f (%.3f%%)\n', results.deflection_ratio, 100 * results.deflection_ratio);
+
+fprintf('\nFatigue Life:\n');
+fprintf('  Damage ratio (D):      %.4f\n', D);
+fprintf('  Fatigue safety factor: %.2f\n', FS_fatigue);
+fprintf('  Design life:           %d years\n', design_life);
+
 fprintf('\n--- VALIDATION ---\n');
+
+fprintf('\nStatic Analysis:\n');
 if factor_of_safety > 1.5
-    fprintf('✓ Factor of safety > 1.5: PASS (adequate)\n');
+    fprintf('  ✓ Factor of safety > 1.5: PASS (adequate)\n');
 elseif factor_of_safety > 1.0
-    fprintf('⚠ Factor of safety > 1.0 but < 1.5: MARGINAL\n');
+    fprintf('  ⚠ Factor of safety > 1.0 but < 1.5: MARGINAL\n');
 else
-    fprintf('✗ Factor of safety < 1.0: FAIL (yielding predicted)\n');
+    fprintf('  ✗ Factor of safety < 1.0: FAIL (yielding predicted)\n');
 end
 if results.deflection_ratio < 0.01
-    fprintf('✓ Deflection < 1%% of height: PASS (acceptable)\n');
+    fprintf('  ✓ Deflection < 1%% of height: PASS (acceptable)\n');
 else
-    fprintf('⚠ Deflection > 1%% of height: HIGH\n');
+    fprintf('  ⚠ Deflection > 1%% of height: HIGH\n');
 end
+
+fprintf('\nFatigue Analysis:\n');
+if D < 1.0
+    fprintf('  ✓ Damage ratio < 1.0: PASS (no fatigue failure)\n');
+else
+    fprintf('  ✗ Damage ratio ≥ 1.0: FAIL (fatigue failure predicted)\n');
+end
+if FS_fatigue > 10
+    fprintf('  ✓ Fatigue FS > 10: EXCELLENT (industry standard met)\n');
+elseif FS_fatigue > 3
+    fprintf('  ✓ Fatigue FS > 3: ADEQUATE\n');
+elseif FS_fatigue > 1
+    fprintf('  ⚠ Fatigue FS > 1 but < 3: MARGINAL\n');
+else
+    fprintf('  ✗ Fatigue FS < 1: FAIL (fatigue failure predicted)\n');
+end
+
+fprintf('\nDesign Criterion:\n');
+if factor_of_safety > 1.5 && FS_fatigue > 10
+    fprintf('  ✓ BOTH static and fatigue criteria MET\n');
+elseif factor_of_safety > 1.0 && FS_fatigue > 1.0
+    fprintf('  ⚠ Static/fatigue acceptable but below ideal\n');
+else
+    fprintf('  ✗ FAILURE predicted (static or fatigue)\n');
+end
+
 fprintf('\n');
 
 end

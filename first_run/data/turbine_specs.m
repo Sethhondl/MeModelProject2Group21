@@ -92,6 +92,20 @@ specs.tower.Cd = 0.7;               % Drag coefficient [-] (smooth circular cyli
                                      % Typical values: 0.5-1.2 for circular cylinders
                                      % 0.7 is standard for smooth cylinder in turbulent flow
 
+% Fatigue Analysis Parameters
+specs.tower.fatigue_m = 3.0;         % S-N curve slope parameter [-] (welded steel, DNV Class D)
+specs.tower.fatigue_logC = 12.18;    % S-N curve intercept log10(C) (DNV Class D: ~12.18)
+                                     % S-N equation: N = 10^(logC - m*log10(sigma))
+                                     % DNV Classes: C=12.48 (high quality), D=12.18 (normal), E=11.90 (low quality)
+specs.tower.design_life = 20;        % Design lifetime [years]
+specs.tower.capacity_factor = 0.35;  % Capacity factor [-] (assume 35% operation)
+                                     % Typical wind turbine capacity: 25-40%
+specs.tower.Kt = 1.0;                % Stress concentration factor [-] (no concentration for now)
+specs.tower.stress_amplitude_fraction = 0.10;  % Stress amplitude as fraction of mean stress [-]
+                                     % Tower has mean stress from thrust + small cyclic variations
+                                     % Typical: 5-20% for blade passing, wake effects, turbulence
+                                     % Using 10% as representative value
+
 %% Mass Properties (Scaled from Industry Data)
 % Scaled from GE 1.5MW (nacelle 56t, rotor 36t) to 2.5MW using power scaling
 % GE 1.5MW data: nacelle 56,000 kg, rotor 36,000 kg
