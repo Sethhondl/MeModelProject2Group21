@@ -19,7 +19,9 @@ function results = deliverable_5(thrust_force, V_wind)
 fprintf('\n=== DELIVERABLE 5: Tower Structural Analysis ===\n');
 
 %% Load turbine specifications
-addpath('../data');
+% Get the directory of this script
+script_dir = fileparts(mfilename('fullpath'));
+addpath(fullfile(script_dir, '..', 'data'));
 specs = turbine_specs();
 
 %% Extract tower parameters
@@ -60,11 +62,11 @@ D = interp1(z_tower, D_tower, z, 'pchip');  % Outer diameter at each station [m]
 t = interp1(z_tower, t_tower, z, 'pchip');  % Wall thickness at each station [m]
 D_inner = D - 2*t;                           % Inner diameter [m]
 
-% Second moment of area at each height (circular tube)
-I = (pi / 64) * (D.^4 - D_inner.^4);
-
-% Distance from neutral axis to outer fiber
-c = D / 2;
+% Section properties at each height (circular tube)
+I = (pi / 64) * (D.^4 - D_inner.^4);  % Second moment of area
+c = D / 2;                             % Distance from neutral axis to outer fiber
+A = (pi / 4) * (D.^2 - D_inner.^2);   % Cross-sectional area
+Q = (D.^3 - D_inner.^3) / 12;         % First moment of area (max at neutral axis)
 
 %% Calculate wind speed profile on tower (with atmospheric boundary layer)
 % Apply same power law wind shear model used in BEM analysis
@@ -84,6 +86,22 @@ fprintf('  Drag coefficient: Cd = %.2f\n', Cd_tower);
 fprintf('  Wind at base (z=%.1f m): %.2f m/s\n', z(1), V_tower(1));
 fprintf('  Wind at top (z=%.1f m): %.2f m/s\n', z(end), V_tower(end));
 fprintf('  Max distributed load: %.2f N/m (at top)\n', max(q));
+
+%% Calculate shear force distribution
+% V(z) = F_thrust + ∫[z to H] q(z') dz'
+% Shear force is thrust plus integrated distributed load above each point
+
+V_shear = zeros(size(z));
+for i = 1:n_stations
+    z_above = z(i:end);
+    q_above = q(i:end);
+
+    if length(z_above) > 1
+        V_shear(i) = F_thrust + trapz(z_above, q_above);
+    else
+        V_shear(i) = F_thrust;  % At top, only thrust force
+    end
+end
 
 %% Calculate bending moment distribution
 % M(z) = M_thrust(z) + M_drag(z)
@@ -122,16 +140,79 @@ end
 % Total bending moment
 M = M_thrust + M_drag;
 
-%% Calculate bending stress
-% sigma = M * c / I
-stress_max = M .* c ./ I;  % Maximum bending stress at outer fiber [Pa]
+%% Calculate stress components
+% BENDING STRESS (normal stress in axial direction)
+% σ_x = M * c / I  (maximum at outer fiber)
+sigma_bending = M .* c ./ I;  % [Pa]
 
-% Find maximum stress location
-[stress_max_value, idx_max] = max(stress_max);
+% SHEAR STRESS (from transverse shear force)
+% For circular tube, max shear stress occurs at neutral axis
+% τ_max = V * Q / (I * t)
+% For thin-walled circular tube: τ ≈ 2V/A (conservative approximation)
+tau_shear = 2 * V_shear ./ A;  % [Pa]
+
+fprintf('\n--- Stress Components ---\n');
+fprintf('  Max bending stress: %.2f MPa (at z = %.1f m)\n', max(sigma_bending) / 1e6, z(find(sigma_bending == max(sigma_bending), 1)));
+fprintf('  Max shear stress: %.2f MPa (at z = %.1f m)\n', max(tau_shear) / 1e6, z(find(tau_shear == max(tau_shear), 1)));
+
+%% MOHR'S CIRCLE ANALYSIS
+% For each station, calculate principal stresses
+% State of stress: σ_x (bending), σ_y = 0 (no hoop stress), τ_xy (shear)
+%
+% Principal stresses from Mohr's circle:
+% σ_1, σ_2 = (σ_x + σ_y)/2 ± sqrt[((σ_x - σ_y)/2)^2 + τ_xy^2]
+%
+% Since σ_y = 0 (no stress in circumferential direction for bending):
+% σ_1 = σ_x/2 + sqrt((σ_x/2)^2 + τ_xy^2)
+% σ_2 = σ_x/2 - sqrt((σ_x/2)^2 + τ_xy^2)
+
+sigma_x = sigma_bending;
+sigma_y_stress = zeros(size(sigma_x));  % No hoop stress from bending (renamed to avoid conflict)
+tau_xy = tau_shear;
+
+% Center of Mohr's circle
+sigma_avg = (sigma_x + sigma_y_stress) / 2;
+
+% Radius of Mohr's circle
+R_mohr = sqrt(((sigma_x - sigma_y_stress) / 2).^2 + tau_xy.^2);
+
+% Principal stresses
+sigma_1 = sigma_avg + R_mohr;  % Maximum principal stress
+sigma_2 = sigma_avg - R_mohr;  % Minimum principal stress
+sigma_3 = zeros(size(sigma_1)); % Out-of-plane stress (zero for thin-walled)
+
+fprintf('\n--- Mohr''s Circle Analysis ---\n');
+[max_sigma_1, idx_principal] = max(sigma_1);
+fprintf('  Max principal stress (σ₁): %.2f MPa at z = %.1f m\n', max_sigma_1 / 1e6, z(idx_principal));
+fprintf('  Min principal stress (σ₂): %.2f MPa at z = %.1f m\n', sigma_2(idx_principal) / 1e6, z(idx_principal));
+fprintf('  Mohr circle radius: %.2f MPa\n', R_mohr(idx_principal) / 1e6);
+
+%% VON MISES FAILURE CRITERION
+% von Mises stress (equivalent stress):
+% σ_vm = sqrt(0.5 * [(σ₁-σ₂)² + (σ₂-σ₃)² + (σ₃-σ₁)²])
+%
+% For plane stress (σ₃ = 0):
+% σ_vm = sqrt(σ₁² - σ₁σ₂ + σ₂²)
+
+sigma_vm = sqrt(sigma_1.^2 - sigma_1.*sigma_2 + sigma_2.^2);
+
+% Find location of maximum von Mises stress
+[sigma_vm_max, idx_max] = max(sigma_vm);
 z_max_stress = z(idx_max);
 
-%% Calculate factor of safety
-factor_of_safety = sigma_y / stress_max_value;
+% Factor of safety based on von Mises criterion
+FOS_vm = sigma_y / sigma_vm_max;
+
+fprintf('\n--- von Mises Failure Analysis ---\n');
+fprintf('  Max von Mises stress: %.2f MPa\n', sigma_vm_max / 1e6);
+fprintf('  Location: z = %.2f m (%.1f%% of height)\n', z_max_stress, 100 * z_max_stress / H);
+fprintf('  Yield strength: %.2f MPa\n', sigma_y / 1e6);
+fprintf('  Factor of Safety (von Mises): %.2f\n', FOS_vm);
+
+% Keep traditional bending stress for compatibility
+stress_max = sigma_bending;
+stress_max_value = sigma_bending(idx_max);
+factor_of_safety = FOS_vm;  % Use von Mises factor of safety as primary
 
 %% Calculate deflection using moment-area method
 % For cantilever with point load at tip:
@@ -181,12 +262,13 @@ fprintf('  Capacity factor: %.0f%%\n', capacity_factor * 100);
 fprintf('  Stress concentration factor: %.1f\n', Kt);
 fprintf('  Stress amplitude fraction: %.0f%% of mean stress\n', stress_amp_frac * 100);
 
-% Calculate fatigue stress at critical location (maximum stress location)
+% Calculate fatigue stress at critical location (maximum von Mises stress location)
 % Tower experiences:
 %   - Mean stress: sigma_mean (from constant thrust/drag loading)
 %   - Stress amplitude: sigma_amplitude (from cyclic blade passing, wake, turbulence)
 % S-N curves apply to stress AMPLITUDE, not mean stress
-sigma_mean = stress_max_value;  % Mean bending stress [Pa]
+% Use von Mises stress as the governing stress for fatigue
+sigma_mean = sigma_vm_max;  % Mean von Mises stress [Pa]
 sigma_amplitude = Kt * stress_amp_frac * sigma_mean;  % Cyclic stress amplitude [Pa]
 
 fprintf('\nFatigue Stress:\n');
@@ -254,17 +336,27 @@ results.Thrust = F_thrust;
 results.RNA_weight = W_RNA;
 results.z = z;
 results.D = D;
+results.t = t;
 results.I = I;
+results.A = A;
 results.V_tower = V_tower;
 results.q = q;
+results.V_shear = V_shear;
 results.M_thrust = M_thrust;
 results.M_drag = M_drag;
 results.M = M;
 results.stress_max = stress_max;
 results.stress_max_value = stress_max_value;
 results.stress_max_location = z_max_stress;
+results.sigma_bending = sigma_bending;
+results.tau_shear = tau_shear;
+results.sigma_1 = sigma_1;
+results.sigma_2 = sigma_2;
+results.sigma_vm = sigma_vm;
+results.sigma_vm_max = sigma_vm_max;
 results.sigma_y = sigma_y;
 results.factor_of_safety = factor_of_safety;
+results.FOS_vm = FOS_vm;
 results.deflection = deflection;
 results.deflection_tip = deflection_tip;
 results.deflection_ratio = deflection_tip / H;
@@ -295,10 +387,12 @@ fprintf('  From rotor thrust:     %.1f kN·m (%.1f%%)\n', M_thrust_base / 1e3, t
 fprintf('  From tower drag:       %.1f kN·m (%.1f%%)\n', M_drag_base / 1e3, drag_contribution);
 fprintf('  Total moment:          %.1f kN·m\n', M_total_base / 1e3);
 
-fprintf('\nMaximum Bending Stress:\n');
-fprintf('  Location:              z = %.2f m (%.1f%% of height)\n', ...
-    z_max_stress, 100 * z_max_stress / H);
-fprintf('  Stress:                %.2f MPa\n', stress_max_value / 1e6);
+fprintf('\nStress State at Critical Location (z = %.2f m):\n', z_max_stress);
+fprintf('  Bending stress (σ_x):  %.2f MPa\n', sigma_bending(idx_max) / 1e6);
+fprintf('  Shear stress (τ_xy):   %.2f MPa\n', tau_shear(idx_max) / 1e6);
+fprintf('  Principal stress (σ₁): %.2f MPa\n', sigma_1(idx_max) / 1e6);
+fprintf('  Principal stress (σ₂): %.2f MPa\n', sigma_2(idx_max) / 1e6);
+fprintf('  von Mises stress:      %.2f MPa\n', sigma_vm(idx_max) / 1e6);
 fprintf('  Yield Strength:        %.2f MPa\n', sigma_y / 1e6);
 fprintf('  Factor of Safety:      %.2f\n', factor_of_safety);
 
@@ -313,13 +407,17 @@ fprintf('  Design life:           %d years\n', design_life);
 
 fprintf('\n--- VALIDATION ---\n');
 
-fprintf('\nStatic Analysis:\n');
-if factor_of_safety > 1.5
-    fprintf('  ✓ Factor of safety > 1.5: PASS (adequate)\n');
+fprintf('\nStatic Analysis (von Mises Criterion):\n');
+if factor_of_safety >= 4.0
+    fprintf('  ✓ Factor of safety ≥ 4.0: EXCELLENT (very safe)\n');
+elseif factor_of_safety >= 3.0
+    fprintf('  ✓ Factor of safety ≥ 3.0: PASS (adequate for design)\n');
+elseif factor_of_safety >= 2.0
+    fprintf('  ⚠ Factor of safety ≥ 2.0: MARGINAL (consider redesign)\n');
 elseif factor_of_safety > 1.0
-    fprintf('  ⚠ Factor of safety > 1.0 but < 1.5: MARGINAL\n');
+    fprintf('  ⚠ Factor of safety > 1.0 but < 2.0: UNSAFE (redesign required)\n');
 else
-    fprintf('  ✗ Factor of safety < 1.0: FAIL (yielding predicted)\n');
+    fprintf('  ✗ Factor of safety < 1.0: FAILURE (yielding predicted)\n');
 end
 if results.deflection_ratio < 0.01
     fprintf('  ✓ Deflection < 1%% of height: PASS (acceptable)\n');
