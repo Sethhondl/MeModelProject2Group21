@@ -6,7 +6,7 @@ function results = deliverable_4()
 %   - Canvas Group Value: Wind velocity: 21 m/s (between rated 11 m/s and cut-out 25 m/s)
 %   - Rotational velocity: 15.5 rpm (maximum from specs)
 %
-% NOTE: Actual wind velocity should be obtained from Canvas for your group!
+% NOTE: This is the actual Canvas condition for this group.
 %
 % Output:
 %   results - Structure containing power limiting control results

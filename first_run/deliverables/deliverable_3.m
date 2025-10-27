@@ -4,7 +4,7 @@ function results = deliverable_3()
 % Sweep both blade pitch angle and tip speed ratio to find maximum Cp for:
 %   - Canvas Group Value: Wind velocity: 8.4 m/s
 %
-% NOTE: Actual wind velocity should be obtained from Canvas for your group!
+% NOTE: This is the actual Canvas condition for this group.
 %
 % Output:
 %   results - Structure containing 2D optimization results

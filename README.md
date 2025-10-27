@@ -213,18 +213,22 @@ All analysis uses actual Clipper Liberty C96 specifications:
 
 ## Important Notes
 
+### ✅ Canvas Operating Conditions (RESOLVED)
+
+**Group-specific conditions from Canvas (now applied):**
+- ✅ **Deliverable 2:** V = 9.6 m/s, λ = 7.85 (pitch optimization at fixed TSR)
+- ✅ **Deliverable 3:** V = 8.4 m/s (2D optimization)
+- ✅ **Deliverable 4:** V = 21 m/s (power limiting)
+
+All values updated in `first_run/deliverables/deliverable_*.m` files.
+
 ### ⚠️ Action Items Before Final Submission
 
-1. **Check Canvas for group-specific operating conditions:**
-   - Deliverable 2: Wind speed and TSR values
-   - Deliverable 3: Wind speed for optimization
-   - Deliverable 4: Wind speed range
+1. **Verify all assumptions** documented in `first_run/ASSUMPTIONS.md`
 
-   Update these in `first_run/deliverables/deliverable_*.m` files.
+2. **Review results** saved in `first_run/wind_turbine_results.mat`
 
-2. **Verify all assumptions** documented in `first_run/ASSUMPTIONS.md`
-
-3. **Review results** saved in `first_run/wind_turbine_results.mat`
+3. **Re-run analysis** with new Canvas conditions to regenerate figures
 
 ### Expected Results
 

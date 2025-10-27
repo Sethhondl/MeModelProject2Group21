@@ -30,12 +30,18 @@ The project is **substantially complete** with a fully functional MATLAB impleme
 - **All figures generated at 300 DPI** ready for report submission
 - **Comprehensive documentation** in REPORT_INFORMATION.md and ASSUMPTIONS.md
 
+### ✅ Canvas Operating Conditions (RESOLVED - Oct 27, 2025)
+
+**Group-specific conditions from Canvas (now applied):**
+1. ✅ **Deliverable 2:** V = 9.6 m/s, λ = 7.85 (pitch optimization at fixed TSR)
+2. ✅ **Deliverable 3:** V = 8.4 m/s (2D optimization)
+3. ✅ **Deliverable 4:** V = 21 m/s (power limiting at high wind)
+
+All values updated in `first_run/deliverables/deliverable_*.m` files.
+
 ### ⚠️ Action Items Remaining
 
-1. **CHECK CANVAS** for group-specific operating conditions:
-   - Deliverable 2: Wind speed and tip speed ratio
-   - Deliverable 3: Wind speed for optimization
-   - Deliverable 4: Wind speed range for power limiting
+1. **Re-run analysis** with new Canvas conditions to regenerate all figures
 2. **Verify assumptions** documented in `first_run/ASSUMPTIONS.md`
 3. **Write final report** using generated figures and results
 
@@ -107,18 +113,18 @@ All 5 deliverables are implemented in `first_run/deliverables/`:
 2. **Pitch Optimization at Fixed TSR (Deliverable 2):** ✅ Complete
    - Find optimal blade pitch angle for maximum power coefficient at fixed tip speed ratio
    - File: `deliverable_2.m`
-   - **ACTION REQUIRED:** Verify Canvas conditions (currently assumes V=12 m/s, λ=8)
+   - ✅ **Canvas conditions applied:** V = 9.6 m/s, λ = 7.85
 
 3. **Full 2D Optimization (Deliverable 3):** ✅ Complete
    - Find optimal combination of pitch angle and tip speed ratio to maximize C_P
    - File: `deliverable_3.m`
    - Includes both 2D contour and 3D surface plots
-   - **ACTION REQUIRED:** Verify Canvas wind velocity (currently assumes V=10 m/s)
+   - ✅ **Canvas condition applied:** V = 8.4 m/s
 
 4. **Power Limiting Control (Deliverable 4):** ✅ Complete
    - Determine pitch control strategy to prevent exceeding rated power (2.5 MW)
    - File: `deliverable_4.m`
-   - **ACTION REQUIRED:** Verify Canvas wind speed range
+   - ✅ **Canvas condition applied:** V = 21 m/s (high wind speed)
 
 5. **Tower Structural Analysis (Deliverable 5):** ✅ Complete
    - Stress, deflection, and factor of safety calculations
@@ -539,10 +545,10 @@ See `first_run/ASSUMPTIONS.md` for complete documentation.
 
 ## Next Steps for Final Report
 
-1. **Verify Canvas Conditions** (CRITICAL)
-   - Get group-specific values for Deliverables 2, 3, 4
-   - Update appropriate deliverable files
-   - Re-run main_analysis.m with correct conditions
+1. ✅ **Canvas Conditions** (COMPLETED - Oct 27, 2025)
+   - ✅ Obtained group-specific values for Deliverables 2, 3, 4
+   - ✅ Updated deliverable files with correct conditions
+   - ⚠️ **NEXT:** Re-run main_analysis.m to regenerate figures with correct conditions
 
 2. **Review Results**
    - All figures generated and saved at 300 DPI
@@ -565,27 +571,27 @@ See `first_run/ASSUMPTIONS.md` for complete documentation.
 
 ## Development Workflow Summary
 
-### Current Status: 95% Complete
+### Current Status: 98% Complete
 
 ✅ **Completed:**
-1. All required data gathered (except Canvas conditions)
-2. BEM solver implemented and validated
-3. All 5 deliverables complete and tested
-4. Figures generated at publication quality (300 DPI)
-5. Comprehensive documentation created
-6. Advanced features implemented (wind shear, Reynolds analysis, Mohr's circle)
+1. ✅ All required data gathered (including Canvas conditions - Oct 27, 2025)
+2. ✅ BEM solver implemented and validated
+3. ✅ All 5 deliverables complete and tested
+4. ✅ Canvas group-specific conditions applied to deliverables
+5. ✅ Figures generated at publication quality (300 DPI)
+6. ✅ Comprehensive documentation created
+7. ✅ Advanced features implemented (wind shear, Reynolds analysis, Mohr's circle)
 
 ⚠️ **Remaining:**
-1. Verify Canvas group-specific conditions
-2. Update deliverable files if needed
-3. Re-run final analysis
-4. Write report using generated figures and documentation
+1. Re-run final analysis with new Canvas conditions (regenerate figures)
+2. Write report using generated figures and documentation
 
-**Estimated time to completion:** 2-4 hours (mostly report writing)
+**Estimated time to completion:** 1-2 hours (re-run analysis + report writing)
 
 ---
 
 **Last Updated:** October 27, 2025
-**Status:** Implementation complete with real data; project organized and cleaned; awaiting Canvas conditions verification
+**Status:** Implementation complete with real data; Canvas conditions applied (V=9.6/8.4/21 m/s); ready to re-run analysis
 **Code Quality:** Production-level with comprehensive validation and documentation
 **Organization:** Clean dual-implementation structure (first_run = primary, second_run = educational comparison)
+**Next Action:** Re-run `first_run/main_analysis.m` to regenerate figures with new Canvas conditions

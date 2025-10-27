@@ -2,10 +2,10 @@ function results = deliverable_2()
 % DELIVERABLE_2 Pitch Angle Optimization at Fixed TSR
 %
 % Sweep blade pitch angle to determine maximum Cp for:
-%   - Canvas Group Value: Wind velocity: 21 m/s
+%   - Canvas Group Value: Wind velocity: 9.6 m/s
 %   - Canvas Group Value: Tip speed ratio: 7.85 (fixed)
 %
-% NOTE: Actual conditions should be obtained from Canvas for your group!
+% NOTE: These are the actual Canvas conditions for this group.
 %
 % Output:
 %   results - Structure containing optimization results
@@ -24,7 +24,7 @@ specs = turbine_specs();
 airfoil_db = airfoil_data();
 
 %% Operating conditions (FROM CANVAS)
-V_wind = 21;          % Wind velocity [m/s] (FROM CANVAS)
+V_wind = 9.6;          % Wind velocity [m/s] (FROM CANVAS)
 TSR_fixed = 7.85;      % Tip speed ratio [-] (FROM CANVAS)
 
 fprintf('\n*** GROUP-SPECIFIC CONDITIONS FROM CANVAS ***\n');

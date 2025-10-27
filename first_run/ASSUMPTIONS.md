@@ -119,31 +119,30 @@ This document catalogs all assumptions made for the first-run implementation of 
 
 ---
 
-## 4. Group-Specific Operating Conditions Assumptions
+## 4. Group-Specific Operating Conditions ✅ RESOLVED (Oct 27, 2025)
 
-Since Canvas conditions were not accessible, I assumed reasonable values:
+**Status:** Canvas conditions obtained and applied to all deliverables.
 
 ### Deliverable 2: Pitch Sweep at Fixed TSR
-- **Assumed Values:** V = 12 m/s, λ = 8.0
-- **Justification:**
-  - 12 m/s is slightly above rated wind speed (11 m/s)
-  - λ = 8 is typical optimal TSR for 3-blade turbines
-- **Impact:** Results will differ from actual assigned conditions
-- **What's Needed:** **CHECK CANVAS FOR ACTUAL GROUP-SPECIFIC VALUES**
+- ✅ **Canvas Values Applied:** V = 9.6 m/s, λ = 7.85
+- **Previous Placeholder:** V = 12 m/s, λ = 8.0
+- **Updated:** October 27, 2025
+- **File:** `first_run/deliverables/deliverable_2.m`
 
 ### Deliverable 3: 2D Optimization
-- **Assumed Value:** V = 10 m/s
-- **Justification:** Baseline condition from Deliverable 1
-- **Impact:** Results may not match assigned conditions
-- **What's Needed:** **CHECK CANVAS FOR ACTUAL WIND VELOCITY**
+- ✅ **Canvas Value Applied:** V = 8.4 m/s
+- **Previous Placeholder:** V = 10 m/s
+- **Updated:** October 27, 2025
+- **File:** `first_run/deliverables/deliverable_3.m`
 
 ### Deliverable 4: Power Limiting
-- **Assumed Values:** V = 18 m/s, ω = 15.5 rpm (max rotor speed given)
-- **Justification:**
-  - 18 m/s is mid-range between rated (11 m/s) and cut-out (25 m/s)
-  - Maximum rotor speed is specified in turbine specs
-- **Impact:** Required pitch angle will differ with different wind speed
-- **What's Needed:** **CHECK CANVAS FOR ACTUAL WIND VELOCITY**
+- ✅ **Canvas Value Applied:** V = 21 m/s (high wind speed)
+- **Previous Placeholder:** V = 18 m/s
+- **Rotor Speed:** ω = 15.5 rpm (max rotor speed from specs)
+- **Updated:** October 27, 2025
+- **File:** `first_run/deliverables/deliverable_4.m`
+
+**Next Step:** Re-run `main_analysis.m` to regenerate all figures with new Canvas conditions.
 
 ---
 
