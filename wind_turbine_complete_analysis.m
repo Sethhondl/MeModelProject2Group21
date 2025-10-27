@@ -80,7 +80,7 @@ fprintf('Done.\n\n');
 fprintf('Loading blade geometry data...\n');
 
 % Load blade profile
-blade_data = readtable('WindTurbineSpec/BladeProfile.csv');
+blade_data = readtable('project_data/WindTurbineSpec/BladeProfile.csv');
 r_blade = blade_data.DistanceFromCenterOfRotation / 1000;  % mm to m
 chord_blade = blade_data.ChordLength / 1000;               % mm to m
 twist_blade = blade_data.BladeTwist;                       % degrees
@@ -91,7 +91,7 @@ fprintf('  Loaded %d blade stations from %.2f m to %.2f m\n', ...
 
 % Load tower geometry
 fprintf('Loading tower geometry data...\n');
-tower_data = readtable('WindTurbineSpec/towerSpecs.csv');
+tower_data = readtable('project_data/WindTurbineSpec/towerSpecs.csv');
 z_tower = tower_data.Height_mm_ / 1000;         % mm to m
 D_tower = tower_data.OD_mm_ / 1000;             % mm to m
 t_tower = tower_data.WallThk_mm_ / 1000;        % mm to m
@@ -107,7 +107,7 @@ airfoil_files = {'DU97-W-300', 'DU91-W2-250', 'DU93-W-210', 'DU96-W-180'};
 airfoil_data = struct();
 
 for i = 1:length(airfoil_files)
-    filename = sprintf('WindTurbineSpec/%s.csv', airfoil_files{i});
+    filename = sprintf('project_data/WindTurbineSpec/%s.csv', airfoil_files{i});
     data = readtable(filename);
     airfoil_data.(strrep(airfoil_files{i}, '-', '_')) = struct(...
         'alpha', data.AoA, ...
@@ -564,7 +564,7 @@ fprintf('GENERATING FIGURES\n');
 fprintf('========================================\n');
 
 % Create figures directory if it doesn't exist
-figures_dir = fullfile(pwd, 'figures');
+figures_dir = fullfile(pwd, 'project_results', 'figures');
 if ~exist(figures_dir, 'dir')
     mkdir(figures_dir);
 end
@@ -580,7 +580,7 @@ ylabel('Power Coefficient C_p [-]');
 title(sprintf('Deliverable 2: Pitch Optimization (V=%.1f m/s, \\lambda=%.2f)', V2, TSR2));
 legend('C_p vs pitch', sprintf('Optimum: \\beta=%.2f°, C_p=%.4f', pitch2_opt, Cp2_max), ...
     'Location', 'best');
-print(gcf, 'figures/deliverable_2_pitch_sweep.png', '-dpng', '-r300');
+print(gcf, fullfile(figures_dir, 'deliverable_2_pitch_sweep.png'), '-dpng', '-r300');
 fprintf('  Saved: deliverable_2_pitch_sweep.png\n');
 
 % Figure 2: Deliverable 3 - 2D optimization (contour)
@@ -597,7 +597,7 @@ text(pitch3_opt+0.5, TSR3_opt+0.3, ...
     sprintf('Optimum:\n\\beta=%.2f°\n\\lambda=%.2f\nC_p=%.4f', ...
     pitch3_opt, TSR3_opt, Cp3_max), ...
     'BackgroundColor', 'white', 'EdgeColor', 'black');
-print(gcf, 'figures/deliverable_3_2D_optimization.png', '-dpng', '-r300');
+print(gcf, fullfile(figures_dir, 'deliverable_3_2D_optimization.png'), '-dpng', '-r300');
 fprintf('  Saved: deliverable_3_2D_optimization.png\n');
 
 % Figure 3: Deliverable 4 - Power limiting
@@ -613,7 +613,7 @@ ylabel('Power [MW]');
 title(sprintf('Deliverable 4: Power Limiting (V=%.1f m/s)', V4));
 legend('Power vs pitch', sprintf('Rated power (%.1f MW)', rated_power/1e6), ...
     sprintf('Limiting pitch: \\beta=%.2f°', pitch4_limit), 'Location', 'best');
-print(gcf, 'figures/deliverable_4_power_limiting.png', '-dpng', '-r300');
+print(gcf, fullfile(figures_dir, 'deliverable_4_power_limiting.png'), '-dpng', '-r300');
 fprintf('  Saved: deliverable_4_power_limiting.png\n');
 
 % Figure 4: Deliverable 5 - COMPREHENSIVE Tower Structural Analysis
@@ -713,7 +713,7 @@ legend('\sigma_{max}', '\sigma_{yield}', sprintf('Critical: %.1f MPa', sigma_cri
     'Location', 'best');
 
 sgtitle('Deliverable 5: Tower Structural Analysis (All Required Plots)', 'FontSize', 14, 'FontWeight', 'bold');
-print(gcf, 'figures/deliverable_5_tower_analysis_complete.png', '-dpng', '-r300');
+print(gcf, fullfile(figures_dir, 'deliverable_5_tower_analysis_complete.png'), '-dpng', '-r300');
 fprintf('  Saved: deliverable_5_tower_analysis_complete.png\n');
 
 fprintf('Done.\n\n');
@@ -746,12 +746,13 @@ fprintf('  Max stress = %.1f MPa, SF_static = %.2f\n', sigma_critical/1e6, SF_cr
 fprintf('  Max deflection = %.3f m\n', max(deflection));
 fprintf('  Fatigue: D_miner = %.4f, FS_fatigue = %.2f\n\n', D_miner, FS_fatigue);
 
-fprintf('All figures saved to ./figures/ directory at 300 DPI\n');
+fprintf('All figures saved to ./project_results/figures/ directory at 300 DPI\n');
 fprintf('Analysis complete!\n\n');
 
 % Save all results
-save('wind_turbine_results.mat', 'results');
-fprintf('Results saved to: wind_turbine_results.mat\n\n');
+results_file = fullfile('project_results', 'wind_turbine_results.mat');
+save(results_file, 'results');
+fprintf('Results saved to: %s\n\n', results_file);
 
 %% ============================================================================
 %% LOCAL FUNCTIONS
