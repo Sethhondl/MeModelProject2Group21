@@ -96,69 +96,44 @@ fprintf('************************************************************\n');
 fprintf('Running Deliverable 3: 2D Optimization (Pitch & TSR)\n');
 fprintf('************************************************************\n');
 
-try
-    results_3 = deliverable_3();
-    fprintf('✓ Deliverable 3 completed successfully\n');
+results_3 = deliverable_3();
+fprintf('✓ Deliverable 3 completed successfully\n');
 
-    % Generate contour plot
-    figure('Name', 'Deliverable 3 - 2D Optimization', 'Position', [100, 100, 900, 700]);
-    contourf(results_3.pitch_angles, results_3.TSR_values, results_3.Cp_matrix, 20);
-    colorbar;
-    colormap(jet);
-    hold on;
-    plot(results_3.pitch_optimal, results_3.TSR_optimal, 'ro', ...
-        'MarkerSize', 15, 'MarkerFaceColor', 'r', 'MarkerEdgeColor', 'k', 'LineWidth', 2);
-    xlabel('Blade Pitch Angle [deg]');
-    ylabel('Tip Speed Ratio, \lambda [-]');
-    title(sprintf('Deliverable 3: C_P Optimization (V = %.1f m/s)', results_3.V_wind));
-    grid on;
-    text(results_3.pitch_optimal + 0.5, results_3.TSR_optimal + 0.3, ...
-        sprintf('  Max C_P = %.4f\n  \\beta = %.2f°\n  \\lambda = %.2f', ...
-        results_3.Cp_max, results_3.pitch_optimal, results_3.TSR_optimal), ...
-        'BackgroundColor', 'white', 'EdgeColor', 'black');
+% Generate 3D surface plot
+figure('Name', 'Deliverable 3 - 3D Surface', 'Position', [100, 100, 900, 700]);
+surf(results_3.pitch_angles, results_3.TSR_values, results_3.Cp_matrix, 'EdgeColor', 'interp', 'FaceAlpha', 0.9);
+hold on;
 
-    % Save contour figure
-    print(gcf, fullfile(figures_dir, 'deliverable_3_2d_optimization.png'), '-dpng', '-r300');
-    fprintf('  → Figure saved: deliverable_3_2d_optimization.png\n');
+% Mark optimal point with a red sphere
+plot3(results_3.pitch_optimal, results_3.TSR_optimal, results_3.Cp_max, 'ro', ...
+    'MarkerSize', 15, 'MarkerFaceColor', 'b', 'MarkerEdgeColor', 'k', 'LineWidth', 2);
 
-    % Generate 3D surface plot
-    figure('Name', 'Deliverable 3 - 3D Surface', 'Position', [100, 100, 900, 700]);
-    surf(results_3.pitch_angles, results_3.TSR_values, results_3.Cp_matrix, 'EdgeColor', 'interp', 'FaceAlpha', 0.9);
-    hold on;
+% Add Betz limit plane
+[X, Y] = meshgrid(results_3.pitch_angles, results_3.TSR_values);
+Z_betz = 0.593 * ones(size(X));
+surf(X, Y, Z_betz, 'FaceColor', 'r', 'FaceAlpha', 0.2, 'EdgeColor', 'none');
 
-    % Mark optimal point with a red sphere
-    plot3(results_3.pitch_optimal, results_3.TSR_optimal, results_3.Cp_max, 'ro', ...
-        'MarkerSize', 15, 'MarkerFaceColor', 'r', 'MarkerEdgeColor', 'k', 'LineWidth', 2);
+% Labels and formatting
+xlabel('Blade Pitch Angle [deg]', 'FontSize', 12);
+ylabel('Tip Speed Ratio, \lambda [-]', 'FontSize', 12);
+zlabel('Coefficient of Power, C_P [-]', 'FontSize', 12);
+title(sprintf('Deliverable 3: 3D Surface Plot (V = %.1f m/s)', results_3.V_wind), 'FontSize', 14);
+colorbar;
+colormap(jet);
+grid on;
+view(45, 30); % Set 3D viewing angle
 
-    % Add Betz limit plane
-    [X, Y] = meshgrid(results_3.pitch_angles, results_3.TSR_values);
-    Z_betz = 0.593 * ones(size(X));
-    surf(X, Y, Z_betz, 'FaceColor', 'r', 'FaceAlpha', 0.2, 'EdgeColor', 'none');
+% Add text annotation in UPPER LEFT corner using normalized coordinates
+annotation('textbox', [0.05, 0.80, 0.25, 0.15], ...
+    'String', sprintf('Max C_P = %.4f\n\\beta = %.2f°\n\\lambda = %.2f', ...
+    results_3.Cp_max, results_3.pitch_optimal, results_3.TSR_optimal), ...
+    'BackgroundColor', 'white', 'EdgeColor', 'black', ...
+    'FontSize', 11, 'FontWeight', 'bold', ...
+    'HorizontalAlignment', 'left', 'VerticalAlignment', 'top');
 
-    % Labels and formatting
-    xlabel('Blade Pitch Angle [deg]', 'FontSize', 12);
-    ylabel('Tip Speed Ratio, \lambda [-]', 'FontSize', 12);
-    zlabel('Coefficient of Power, C_P [-]', 'FontSize', 12);
-    title(sprintf('Deliverable 3: 3D Surface Plot (V = %.1f m/s)', results_3.V_wind), 'FontSize', 14);
-    colorbar;
-    colormap(jet);
-    grid on;
-    view(45, 30);  % Set 3D viewing angle
-
-    % Add text annotation for optimal point
-    text(results_3.pitch_optimal + 1, results_3.TSR_optimal + 0.5, results_3.Cp_max + 0.02, ...
-        sprintf('  Max C_P = %.4f\n  \\beta = %.2f°\n  \\lambda = %.2f', ...
-        results_3.Cp_max, results_3.pitch_optimal, results_3.TSR_optimal), ...
-        'BackgroundColor', 'white', 'EdgeColor', 'black', 'FontSize', 10);
-
-    % Save 3D figure
-    print(gcf, fullfile(figures_dir, 'deliverable_3_3d_surface.png'), '-dpng', '-r300');
-    fprintf('  → Figure saved: deliverable_3_3d_surface.png\n');
-
-catch ME
-    fprintf('✗ Deliverable 3 failed: %s\n', ME.message);
-    rethrow(ME);
-end
+% Save 3D figure
+print(gcf, fullfile(figures_dir, 'deliverable_3_3d_surface.png'), '-dpng', '-r300');
+fprintf(' → Figure saved: deliverable_3_3d_surface.png\n');
 
 %% Run Deliverable 4: Power Limiting Control
 fprintf('\n');

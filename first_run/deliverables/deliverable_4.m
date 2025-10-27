@@ -3,7 +3,7 @@ function results = deliverable_4()
 %
 % Determine blade pitch necessary to limit power to rated value (2.5 MW)
 % at high wind speed (Region 3 operation):
-%   - ASSUMED: Wind velocity: 18 m/s (between rated 11 m/s and cut-out 25 m/s)
+%   - Canvas Group Value: Wind velocity: 21 m/s (between rated 11 m/s and cut-out 25 m/s)
 %   - Rotational velocity: 15.5 rpm (maximum from specs)
 %
 % NOTE: Actual wind velocity should be obtained from Canvas for your group!
@@ -25,11 +25,11 @@ specs = turbine_specs();
 airfoil_db = airfoil_data();
 
 %% Operating conditions
-V_wind = 18;          % Wind velocity [m/s] (ASSUMED - CHECK CANVAS!)
+V_wind = 21;          % Wind velocity [m/s] (FROM CANVAS)
 rpm = 15.5;           % Maximum rotational velocity [rpm] (from specs)
 rated_power = 2.5e6;  % Rated power [W]
 
-fprintf('\n*** ASSUMED WIND VELOCITY - CHECK CANVAS FOR YOUR GROUP! ***\n');
+fprintf('\n*** GROUP-SPECIFIC WIND VELOCITY FROM CANVAS ***\n');
 fprintf('  Wind Velocity: %.2f m/s\n', V_wind);
 fprintf('  Rotor Speed: %.2f rpm (maximum)\n', rpm);
 fprintf('  Rated Power: %.2f MW\n\n', rated_power / 1e6);

@@ -30,10 +30,13 @@ function results = BEM_solver(V_wind, omega, pitch_angle, specs, r, chord, twist
 %       .Re         - Reynolds numbers at each station [-]
 %       .converged  - Convergence flag for each station (1=converged, 0=failed)
 %
-% Method: Iterative BEM with Prandtl tip loss and Glauert correction
+% Method: BASIC BEM following Aerodynamics_Presentation.pdf Equations 75 & 77
+%         - No tip loss factor in induction calculations (textbook approach)
+%         - No Glauert correction (simplified momentum theory)
+%         - Uniform wind field (no wind shear)
 %
-% Author: First Run Prototype
-% Date: October 15, 2025
+% Author: Second Run - Basic BEM Implementation
+% Date: October 23, 2025
 
 %% Extract parameters
 R = specs.rotor_radius;
@@ -62,7 +65,7 @@ V_local_array = zeros(n_elements, 1);  % Local wind speed at each element [m/s]
 Re = zeros(n_elements, 1);     % Reynolds number at each element [-]
 
 %% Convergence parameters
-max_iter = 1000;  % Increased from 500
+max_iter = 500;
 tolerance = 1e-5;
 relax_factor = 0.3;  % Under-relaxation for stability
 
@@ -74,22 +77,13 @@ for i = 1:n_elements
     ap_old = 0.0;
 
     % Skip hub region if too close
-    % BEM theory breaks down near hub due to 3D effects and extreme flow angles
-    % Exclude inner ~5m radius where circular airfoils dominate
-    if r(i) < max(specs.hub_radius * 1.5, 5.0)
+    if r(i) < specs.hub_radius * 1.01
         converged(i) = 0;
-        a(i) = 0;
-        ap(i) = 0;
         continue;
     end
 
-    % Calculate local wind speed at this radial position
-    % Accounts for atmospheric boundary layer wind shear
-    if specs.wind_shear_enabled
-        V_local = wind_shear_profile(r(i), V_wind, specs);
-    else
-        V_local = V_wind;  % Uniform wind field (original behavior)
-    end
+    % Use uniform wind field (basic BEM assumption)
+    V_local = V_wind;
 
     % Store local wind speed for force calculations
     V_local_array(i) = V_local;
@@ -118,28 +112,25 @@ for i = 1:n_elements
         Cl_data = airfoil_db.(airfoil_name).Cl;
         Cd_data = airfoil_db.(airfoil_name).Cd;
 
-        % Interpolate airfoil coefficients with better extrapolation handling
+        % Interpolate airfoil coefficients
         if alpha(i) < min(alpha_data) || alpha(i) > max(alpha_data)
-            % Clamp alpha to data range and warn
+            % Extrapolation warning (but continue)
             if iter == 1  % Only warn once per element
                 warning('BEM:AlphaOutOfRange', ...
-                    'Alpha = %.2f° at r=%.2fm (airfoil %s) is outside data range [%.1f, %.1f] - clamping', ...
+                    'Alpha = %.2f° at r=%.2fm (airfoil %s) is outside data range [%.1f, %.1f]', ...
                     alpha(i), r(i), strrep(airfoil_name, '_', '-'), min(alpha_data), max(alpha_data));
             end
-            % Clamp alpha to available range
-            alpha_clamped = max(min(alpha(i), max(alpha_data)), min(alpha_data));
-            Cl(i) = interp1(alpha_data, Cl_data, alpha_clamped, 'linear');
-            Cd(i) = interp1(alpha_data, Cd_data, alpha_clamped, 'linear');
-        else
-            Cl(i) = interp1(alpha_data, Cl_data, alpha(i), 'linear');
-            Cd(i) = interp1(alpha_data, Cd_data, alpha(i), 'linear');
         end
+
+        Cl(i) = interp1(alpha_data, Cl_data, alpha(i), 'linear', 'extrap');
+        Cd(i) = interp1(alpha_data, Cd_data, alpha(i), 'linear', 'extrap');
 
         % Calculate normal and tangential force coefficients
         Cn(i) = Cl(i) * cos(phi(i)) + Cd(i) * sin(phi(i));
         Ct_local(i) = Cl(i) * sin(phi(i)) - Cd(i) * cos(phi(i));
 
-        % Calculate Prandtl tip loss factor
+        % Calculate Prandtl tip loss factor (for reference/output only)
+        % NOTE: In basic BEM per PDF, F is NOT used in induction calculations
         if sin(phi(i)) < 1e-6
             F(i) = 1.0;  % Avoid division by zero
         else
@@ -153,57 +144,34 @@ for i = 1:n_elements
         % Calculate solidity
         sigma = (B * chord(i)) / (2 * pi * r(i));
 
-        % Calculate new induction factors
-        % Using momentum theory with tip loss correction
+        % Calculate new induction factors using basic BEM theory
+        % Following PDF Equation 75 (no tip loss factor, no Glauert correction)
 
-        % Axial induction factor
-        K = (4 * F(i) * sin(phi(i))^2) / (sigma * Cn(i));
-        if K < 1e-10
-            a_new = 0.0;
+        % Axial induction factor - PDF Equation 75
+        % a = 1 / (4*sin²φ/(σ*Cn) + 1)
+        if abs(Cn(i)) < 1e-10
+            a_new = 0.0;  % Avoid division by zero
         else
+            K = (4 * sin(phi(i))^2) / (sigma * Cn(i));
             a_new = 1 / (1 + K);
+            % Limit to physical range (no Glauert correction in basic BEM)
+            a_new = max(0.0, min(a_new, 0.95));
         end
 
-        % Apply Glauert correction for high induction (a > 0.4)
-        if a_new > 0.4
-            % Empirical correction to prevent non-physical thrust
-            Ct_temp = sigma * Cn(i) * (1 - a_new)^2 / (sin(phi(i))^2);
-            
-            if Ct_temp > 0.96
-                % Glauert's empirical relation
-                a_new = 0.143 + sqrt(0.0203 - 0.6427 * (0.889 - Ct_temp));
-                a_new = max(min(a_new, 0.95), 0);  % Limit to [0, 0.95]
-            end
-            % If Ct_temp <= 0.96, keep the momentum theory value but limit it
-            a_new = min(a_new, 0.95);
-        end
-
-        % Tangential induction factor
-        K_prime = (4 * F(i) * sin(phi(i)) * cos(phi(i))) / (sigma * Ct_local(i));
-        if K_prime < -1e-10
-            ap_new = 1 / (K_prime - 1);
+        % Tangential induction factor - PDF Equation 77
+        % a' = 1 / (4*sinφ*cosφ/(σ*Ct) - 1)
+        if abs(Ct_local(i)) < 1e-10
+            ap_new = 0.0;  % Avoid division by zero
         else
-            ap_new = 0.0;
-        end
-
-        % Adaptive under-relaxation (more damping near hub and tip)
-        local_relax = relax_factor;
-        if r(i) > 0.80 * R  % Near tip (expanded region)
-            local_relax = 0.02;  % Very strong damping at tip
-        elseif r(i) > 0.70 * R  % Outer blade
-            local_relax = 0.05;  % Strong damping
-        elseif r(i) < specs.hub_radius * 2.0  % Near hub
-            local_relax = 0.1;
-        end
-        
-        % Extra damping for high induction states
-        if a_old > 0.4 || abs(a_new - a_old) > 0.1
-            local_relax = local_relax * 0.5;  % Cut relaxation in half
+            K_prime = (4 * sin(phi(i)) * cos(phi(i))) / (sigma * Ct_local(i));
+            ap_new = 1 / (K_prime - 1);
+            % Limit to reasonable range
+            ap_new = max(-0.5, min(ap_new, 0.5));
         end
 
         % Under-relaxation for stability
-        a_new = local_relax * a_new + (1 - local_relax) * a_old;
-        ap_new = local_relax * ap_new + (1 - local_relax) * ap_old;
+        a_new = relax_factor * a_new + (1 - relax_factor) * a_old;
+        ap_new = relax_factor * ap_new + (1 - relax_factor) * ap_old;
 
         % Check convergence
         delta_a = abs(a_new - a_old);
@@ -224,13 +192,9 @@ for i = 1:n_elements
             converged(i) = 0;
             a(i) = a_new;
             ap(i) = ap_new;
-            % Only warn if not in a sweep operation (check if warnings are on)
-            [~, warnID] = lastwarn;
-            if ~strcmp(warnID, 'BEM:AlphaOutOfRange') || warning('query', 'BEM:NoConvergence').state(1) == 'o'
-                warning('BEM:NoConvergence', ...
-                    'No convergence at r=%.2fm after %d iterations (a=%.3f, ap=%.3f)', ...
-                    r(i), max_iter, a_new, ap_new);
-            end
+            warning('BEM:NoConvergence', ...
+                'No convergence at r=%.2fm after %d iterations (a=%.3f, ap=%.3f)', ...
+                r(i), max_iter, a_new, ap_new);
         end
     end
 
@@ -249,20 +213,11 @@ for i = 1:n_elements
 end
 
 %% Integrate forces along blade span using trapezoidal rule
-% Only integrate over converged elements (exclude hub region)
-active_idx = find(converged > 0);
+% Total thrust [N] for all blades
+Thrust = B * trapz(r, dT);
 
-if ~isempty(active_idx)
-    % Total thrust [N] for all blades (only active sections)
-    Thrust = B * trapz(r(active_idx), dT(active_idx));
-    
-    % Total torque [N·m] for all blades (only active sections)
-    Torque = B * trapz(r(active_idx), dQ(active_idx));
-else
-    % No valid blade elements
-    Thrust = 0;
-    Torque = 0;
-end
+% Total torque [N·m] for all blades
+Torque = B * trapz(r, dQ);
 
 % Power [W]
 Power = omega * Torque;
@@ -284,9 +239,6 @@ TSR = (omega * R) / V_wind;
 %% Validation checks
 if Cp > 0.593
     warning('BEM:BetzLimit', 'Cp = %.4f exceeds Betz limit (0.593) - check implementation!', Cp);
-    % Force invalid results to prevent false optimization
-    Cp = 0;  % Mark as invalid solution
-    Power = 0;
 end
 
 if Ct > 1.5

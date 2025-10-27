@@ -1,5 +1,5 @@
 function results = deliverable_5(thrust_force, V_wind)
-% DELIVERABLE_5 Tower Structural Analysis
+% DELIVERABLE_5 Tower Structural Analysis with Mohr's Circle
 %
 % Perform structural analysis of wind turbine tower under loading conditions
 % from Deliverable 4 (high wind, maximum thrust with power limiting)
@@ -11,10 +11,15 @@ function results = deliverable_5(thrust_force, V_wind)
 % Output:
 %   results - Structure containing structural analysis results
 %
-% Method: Cantilever beam with point load at top + distributed wind load
+% Method: 
+%   - Cantilever beam with point load at top + distributed wind load
+%   - Reynolds-dependent drag coefficient (cylinderCD function)
+%   - Mohr's circle analysis for principal stresses
+%   - von Mises failure criterion
+%   - Fatigue analysis using Miner's Rule
 %
 % Author: First Run Prototype
-% Date: October 15, 2025
+% Date: October 26, 2025
 
 fprintf('\n=== DELIVERABLE 5: Tower Structural Analysis ===\n');
 
@@ -69,33 +74,53 @@ A = (pi / 4) * (D.^2 - D_inner.^2);   % Cross-sectional area
 Q = (D.^3 - D_inner.^3) / 12;         % First moment of area (max at neutral axis)
 
 %% Calculate wind speed profile on tower (with atmospheric boundary layer)
-% Apply same power law wind shear model used in BEM analysis
 z_ref = specs.hub_height;         % Reference height [m]
 alpha = specs.shear_exponent;     % Shear exponent (0.14 for open terrain)
-V_tower = V_wind * (z / z_ref).^alpha;  % Wind speed at each tower station [m/s]
 
-%% Calculate distributed wind drag load on tower
-% q(z) = 0.5 * rho * Cd * D(z) * V(z)^2  [N/m]
+% Wind speed profile with small offset to avoid z=0 singularity
+% Use z + 0.1m offset to prevent zero wind speed at ground level
+z_offset = 0.1;  % Small offset [m] to avoid singularity
+V_tower = V_wind * ((z + z_offset) / z_ref).^alpha;  % Wind speed at each tower station [m/s]
+
+%% Calculate Reynolds-dependent drag coefficient for tower
 rho = specs.air_density;          % Air density [kg/m³]
-Cd_tower = specs.tower.Cd;        % Drag coefficient for circular cylinder
-q = 0.5 * rho * Cd_tower * D .* V_tower.^2;  % Distributed drag load [N/m]
+mu = specs.dynamic_viscosity;     % Dynamic viscosity [Pa·s]
+
+% Calculate Reynolds number at each tower station
+% Re = ρ × V × D / μ
+Re_tower = rho * V_tower .* D / mu;
+
+% Calculate drag coefficient at each station using cylinderCD function
+Cd_tower = zeros(size(z));
+for j = 1:length(z)
+    % Ensure Reynolds number is valid (not zero or negative)
+    if Re_tower(j) > 100  % Minimum Re for cylinderCD validity
+        Cd_tower(j) = cylinderCD(Re_tower(j));
+    else
+        % For very low Re (near ground), use conservative constant value
+        Cd_tower(j) = 1.2;  % Conservative drag coefficient for low Re
+    end
+end
+
+% Distributed drag load [N/m]
+% q(z) = 0.5 × ρ × Cd(z) × D(z) × V(z)²
+q = 0.5 * rho * Cd_tower .* D .* V_tower.^2;
 
 fprintf('\n--- Tower Wind Loading ---\n');
 fprintf('  Wind shear exponent: α = %.2f\n', alpha);
-fprintf('  Drag coefficient: Cd = %.2f\n', Cd_tower);
-fprintf('  Wind at base (z=%.1f m): %.2f m/s\n', z(1), V_tower(1));
-fprintf('  Wind at top (z=%.1f m): %.2f m/s\n', z(end), V_tower(end));
-fprintf('  Max distributed load: %.2f N/m (at top)\n', max(q));
+fprintf('  Reynolds number range: %.2e - %.2e\n', min(Re_tower(Re_tower>0)), max(Re_tower));
+fprintf('  Drag coefficient range: Cd = %.3f - %.3f (Re-dependent)\n', min(Cd_tower), max(Cd_tower));
+fprintf('  Wind at base (z=%.1f m): %.2f m/s (Cd=%.3f)\n', z(1), V_tower(1), Cd_tower(1));
+fprintf('  Wind at top (z=%.1f m): %.2f m/s (Cd=%.3f)\n', z(end), V_tower(end), Cd_tower(end));
+fprintf('  Max distributed load: %.2f N/m (at z=%.1f m)\n', max(q), z(find(q == max(q), 1)));
 
 %% Calculate shear force distribution
 % V(z) = F_thrust + ∫[z to H] q(z') dz'
-% Shear force is thrust plus integrated distributed load above each point
-
 V_shear = zeros(size(z));
 for i = 1:n_stations
     z_above = z(i:end);
     q_above = q(i:end);
-
+    
     if length(z_above) > 1
         V_shear(i) = F_thrust + trapz(z_above, q_above);
     else
@@ -104,36 +129,21 @@ for i = 1:n_stations
 end
 
 %% Calculate bending moment distribution
-% M(z) = M_thrust(z) + M_drag(z)
-%
-% Point load contribution (rotor thrust at top):
-%   M_thrust(z) = F_thrust * (H - z)
-%
-% Distributed load contribution (tower drag):
-%   M_drag(z) = ∫[z to H] q(z') * (z' - z) dz'
-%
-% Total moment combines both effects
-
 % Point load moment from thrust
 M_thrust = F_thrust * (H - z);
 
 % Distributed load moment from tower drag (numerical integration)
 M_drag = zeros(size(z));
 for i = 1:n_stations
-    % For each station, integrate distributed load from this point to top
-    % M_drag(z_i) = ∫[z_i to H] q(z') * (z' - z_i) dz'
-    z_above = z(i:end);           % Heights from current point to top
-    q_above = q(i:end);           % Distributed load above current point
-    moment_arm = z_above - z(i);  % Moment arm for each element
-
-    % Trapezoidal integration
+    z_above = z(i:end);
+    q_above = q(i:end);
+    moment_arm = z_above - z(i);
     integrand = q_above .* moment_arm;
-
-    % Handle edge cases: need at least 2 points for trapz
+    
     if length(z_above) > 1
         M_drag(i) = trapz(z_above, integrand);
     else
-        M_drag(i) = 0;  % At top, no load above
+        M_drag(i) = 0;
     end
 end
 
@@ -142,32 +152,29 @@ M = M_thrust + M_drag;
 
 %% Calculate stress components
 % BENDING STRESS (normal stress in axial direction)
-% σ_x = M * c / I  (maximum at outer fiber)
 sigma_bending = M .* c ./ I;  % [Pa]
 
 % SHEAR STRESS (from transverse shear force)
-% For circular tube, max shear stress occurs at neutral axis
-% τ_max = V * Q / (I * t)
-% For thin-walled circular tube: τ ≈ 2V/A (conservative approximation)
 tau_shear = 2 * V_shear ./ A;  % [Pa]
+
+% Debug: Check stress distribution
+fprintf('\n--- Stress Distribution Debug ---\n');
+fprintf('  At base (z=%.1f m): M=%.1f kN·m, D=%.2f m, t=%.1f mm, I=%.3e m^4, σ=%.2f MPa\n', ...
+    z(1), M(1)/1e3, D(1), t(1)*1000, I(1), sigma_bending(1)/1e6);
+idx_quarter = round(length(z)/4);
+fprintf('  At z=%.1f m: M=%.1f kN·m, D=%.2f m, t=%.1f mm, I=%.3e m^4, σ=%.2f MPa\n', ...
+    z(idx_quarter), M(idx_quarter)/1e3, D(idx_quarter), t(idx_quarter)*1000, I(idx_quarter), sigma_bending(idx_quarter)/1e6);
+fprintf('  At top (z=%.1f m): M=%.1f kN·m, D=%.2f m, t=%.1f mm, I=%.3e m^4, σ=%.2f MPa\n', ...
+    z(end), M(end)/1e3, D(end), t(end)*1000, I(end), sigma_bending(end)/1e6);
 
 fprintf('\n--- Stress Components ---\n');
 fprintf('  Max bending stress: %.2f MPa (at z = %.1f m)\n', max(sigma_bending) / 1e6, z(find(sigma_bending == max(sigma_bending), 1)));
+fprintf('  Bending stress at base: %.2f MPa (at z = %.1f m)\n', sigma_bending(1) / 1e6, z(1));
 fprintf('  Max shear stress: %.2f MPa (at z = %.1f m)\n', max(tau_shear) / 1e6, z(find(tau_shear == max(tau_shear), 1)));
 
 %% MOHR'S CIRCLE ANALYSIS
-% For each station, calculate principal stresses
-% State of stress: σ_x (bending), σ_y = 0 (no hoop stress), τ_xy (shear)
-%
-% Principal stresses from Mohr's circle:
-% σ_1, σ_2 = (σ_x + σ_y)/2 ± sqrt[((σ_x - σ_y)/2)^2 + τ_xy^2]
-%
-% Since σ_y = 0 (no stress in circumferential direction for bending):
-% σ_1 = σ_x/2 + sqrt((σ_x/2)^2 + τ_xy^2)
-% σ_2 = σ_x/2 - sqrt((σ_x/2)^2 + τ_xy^2)
-
 sigma_x = sigma_bending;
-sigma_y_stress = zeros(size(sigma_x));  % No hoop stress from bending (renamed to avoid conflict)
+sigma_y_stress = zeros(size(sigma_x));  % No hoop stress from bending
 tau_xy = tau_shear;
 
 % Center of Mohr's circle
@@ -188,12 +195,6 @@ fprintf('  Min principal stress (σ₂): %.2f MPa at z = %.1f m\n', sigma_2(idx_
 fprintf('  Mohr circle radius: %.2f MPa\n', R_mohr(idx_principal) / 1e6);
 
 %% VON MISES FAILURE CRITERION
-% von Mises stress (equivalent stress):
-% σ_vm = sqrt(0.5 * [(σ₁-σ₂)² + (σ₂-σ₃)² + (σ₃-σ₁)²])
-%
-% For plane stress (σ₃ = 0):
-% σ_vm = sqrt(σ₁² - σ₁σ₂ + σ₂²)
-
 sigma_vm = sqrt(sigma_1.^2 - sigma_1.*sigma_2 + sigma_2.^2);
 
 % Find location of maximum von Mises stress
@@ -209,23 +210,17 @@ fprintf('  Location: z = %.2f m (%.1f%% of height)\n', z_max_stress, 100 * z_max
 fprintf('  Yield strength: %.2f MPa\n', sigma_y / 1e6);
 fprintf('  Factor of Safety (von Mises): %.2f\n', FOS_vm);
 
-% Keep traditional bending stress for compatibility
+% Keep traditional variables for compatibility
 stress_max = sigma_bending;
 stress_max_value = sigma_bending(idx_max);
-factor_of_safety = FOS_vm;  % Use von Mises factor of safety as primary
+factor_of_safety = FOS_vm;
 
 %% Calculate deflection using moment-area method
-% For cantilever with point load at tip:
-% delta(z) = (F * (3*L*z^2 - z^3)) / (6*E*I)  for constant EI
-% For variable I, use numerical integration
-
-% Curvature: kappa = M / (E*I)
 kappa = M ./ (E * I);
 
 % Slope at each point (integrate curvature from top down)
 theta = zeros(size(z));
 for i = 1:(n_stations-1)
-    % Trapezoidal integration from top (z=H) to current point
     z_int = z(i:end);
     kappa_int = kappa(i:end);
     theta(i) = trapz(z_int, kappa_int);
@@ -239,21 +234,18 @@ for i = 2:n_stations
     deflection(i) = trapz(z_int, theta_int);
 end
 
-deflection_tip = deflection(end);  % Tip deflection [m]
+deflection_tip = deflection(end);
 
 %% Fatigue Analysis (Dynamic - Miner's Rule)
-% Tower experiences cyclic loading over 20-year design life
-% Using S-N curve approach with cumulative damage (Miner's Rule)
-
 fprintf('\n--- FATIGUE ANALYSIS (Miner''s Rule) ---\n');
 
 % Extract fatigue parameters
-m = specs.tower.fatigue_m;            % S-N curve slope
-logC = specs.tower.fatigue_logC;      % S-N curve intercept log10(C)
-design_life = specs.tower.design_life;  % Design lifetime [years]
-capacity_factor = specs.tower.capacity_factor;  % Capacity factor [-]
-Kt = specs.tower.Kt;                  % Stress concentration factor
-stress_amp_frac = specs.tower.stress_amplitude_fraction;  % Stress amplitude fraction
+m = specs.tower.fatigue_m;
+logC = specs.tower.fatigue_logC;
+design_life = specs.tower.design_life;
+capacity_factor = specs.tower.capacity_factor;
+Kt = specs.tower.Kt;
+stress_amp_frac = specs.tower.stress_amplitude_fraction;
 
 fprintf('Fatigue Parameters:\n');
 fprintf('  S-N Curve: DNV Class D (m=%.1f, log10(C)=%.2f)\n', m, logC);
@@ -262,70 +254,42 @@ fprintf('  Capacity factor: %.0f%%\n', capacity_factor * 100);
 fprintf('  Stress concentration factor: %.1f\n', Kt);
 fprintf('  Stress amplitude fraction: %.0f%% of mean stress\n', stress_amp_frac * 100);
 
-% Calculate fatigue stress at critical location (maximum von Mises stress location)
-% Tower experiences:
-%   - Mean stress: sigma_mean (from constant thrust/drag loading)
-%   - Stress amplitude: sigma_amplitude (from cyclic blade passing, wake, turbulence)
-% S-N curves apply to stress AMPLITUDE, not mean stress
-% Use von Mises stress as the governing stress for fatigue
-sigma_mean = sigma_vm_max;  % Mean von Mises stress [Pa]
-sigma_amplitude = Kt * stress_amp_frac * sigma_mean;  % Cyclic stress amplitude [Pa]
+% Calculate fatigue stress
+sigma_mean = sigma_vm_max;
+sigma_amplitude = Kt * stress_amp_frac * sigma_mean;
 
 fprintf('\nFatigue Stress:\n');
 fprintf('  Location: z = %.2f m (max stress location)\n', z_max_stress);
 fprintf('  Mean stress (constant): %.2f MPa\n', sigma_mean / 1e6);
 fprintf('  Stress amplitude (cyclic): %.2f MPa\n', sigma_amplitude / 1e6);
 
-% Calculate number of operating cycles over design life
-% Tower fatigue is primarily driven by blade passing frequency (3P for 3-bladed rotor)
-% Each blade passing creates wake effects and pressure pulses on tower
-% Use representative rotor speed (mid-range)
-rpm_representative = (specs.rotor_speed_min + specs.rotor_speed_max) / 2;  % [rpm]
-omega_rep = rpm_representative * 2*pi/60;  % [rad/s]
-num_blades = specs.num_blades;  % Number of blades (3)
-
-% Operating hours
-hours_per_year = 365.25 * 24;  % [hours/year]
-total_hours = design_life * hours_per_year * capacity_factor;  % [hours]
-
-% Cycles at 3P frequency (3 stress cycles per rotor revolution for 3 blades)
-cycles_per_hour = rpm_representative * 60 * num_blades;  % [cycles/hour]
-n_cycles = cycles_per_hour * total_hours;   % Total cycles over lifetime
+% Calculate operating cycles
+rpm_representative = (specs.rotor_speed_min + specs.rotor_speed_max) / 2;
+num_blades = specs.num_blades;
+hours_per_year = 365.25 * 24;
+total_hours = design_life * hours_per_year * capacity_factor;
+cycles_per_hour = rpm_representative * 60 * num_blades;
+n_cycles = cycles_per_hour * total_hours;
 
 fprintf('\nOperating Cycles:\n');
 fprintf('  Representative rotor speed: %.1f rpm\n', rpm_representative);
 fprintf('  Blade passing frequency: %.0f×RPM = 3P\n', num_blades);
-fprintf('  Operating hours/year: %.0f hr (%.0f%% capacity)\n', ...
-    hours_per_year * capacity_factor, capacity_factor * 100);
 fprintf('  Total operating hours: %.2e hr (%d years)\n', total_hours, design_life);
-fprintf('  Cycles per hour (3P): %.2e\n', cycles_per_hour);
 fprintf('  Total stress cycles: %.2e cycles\n', n_cycles);
 
-% S-N curve: Calculate cycles to failure
-% N = 10^(logC - m * log10(sigma_amplitude))
-% sigma in Pa, but S-N curves typically use MPa, so convert
-sigma_amplitude_MPa = sigma_amplitude / 1e6;  % [MPa]
-N_failure = 10^(logC - m * log10(sigma_amplitude_MPa));  % [cycles]
+% S-N curve prediction
+sigma_amplitude_MPa = sigma_amplitude / 1e6;
+N_failure = 10^(logC - m * log10(sigma_amplitude_MPa));
 
 fprintf('\nS-N Curve Prediction:\n');
-fprintf('  Stress amplitude used: %.2f MPa\n', sigma_amplitude_MPa);
 fprintf('  Cycles to failure: %.2e cycles\n', N_failure);
 
-% Miner's Rule: Cumulative damage
-% D = n / N
-% D < 1.0 means no failure expected
-% D = 1.0 means failure predicted
-% D > 1.0 means failure exceeded
+% Miner's Rule
 D = n_cycles / N_failure;
-
-fprintf('\nMiner''s Rule Damage:\n');
-fprintf('  Damage ratio: D = n/N = %.4f\n', D);
-
-% Fatigue safety factor
-% FS_fatigue = 1 / D
-% Industry standard: FS_fatigue > 10 for wind turbines
 FS_fatigue = 1 / D;
 
+fprintf('\nMiner''s Rule Damage:\n');
+fprintf('  Damage ratio: D = %.4f\n', D);
 fprintf('  Fatigue safety factor: FS = %.2f\n', FS_fatigue);
 
 %% Package results
@@ -340,6 +304,8 @@ results.t = t;
 results.I = I;
 results.A = A;
 results.V_tower = V_tower;
+results.Re_tower = Re_tower;
+results.Cd_tower = Cd_tower;
 results.q = q;
 results.V_shear = V_shear;
 results.M_thrust = M_thrust;
@@ -373,9 +339,9 @@ results.capacity_factor = capacity_factor;
 results.stress_amplitude_fraction = stress_amp_frac;
 
 %% Display results
-fprintf('\n--- STRUCTURAL ANALYSIS RESULTS ---\n');
+fprintf('\n=== STRUCTURAL ANALYSIS RESULTS ===\n');
 
-% Moment contribution analysis (at base where moment is maximum)
+% Moment contribution analysis
 M_thrust_base = M_thrust(1);
 M_drag_base = M_drag(1);
 M_total_base = M(1);
@@ -393,19 +359,12 @@ fprintf('  Shear stress (τ_xy):   %.2f MPa\n', tau_shear(idx_max) / 1e6);
 fprintf('  Principal stress (σ₁): %.2f MPa\n', sigma_1(idx_max) / 1e6);
 fprintf('  Principal stress (σ₂): %.2f MPa\n', sigma_2(idx_max) / 1e6);
 fprintf('  von Mises stress:      %.2f MPa\n', sigma_vm(idx_max) / 1e6);
-fprintf('  Yield Strength:        %.2f MPa\n', sigma_y / 1e6);
-fprintf('  Factor of Safety:      %.2f\n', factor_of_safety);
 
 fprintf('\nDeflection:\n');
 fprintf('  Tower tip deflection:  %.1f mm (%.3f m)\n', deflection_tip * 1000, deflection_tip);
 fprintf('  Deflection/Height:     %.4f (%.3f%%)\n', results.deflection_ratio, 100 * results.deflection_ratio);
 
-fprintf('\nFatigue Life:\n');
-fprintf('  Damage ratio (D):      %.4f\n', D);
-fprintf('  Fatigue safety factor: %.2f\n', FS_fatigue);
-fprintf('  Design life:           %d years\n', design_life);
-
-fprintf('\n--- VALIDATION ---\n');
+fprintf('\n=== VALIDATION ===\n');
 
 fprintf('\nStatic Analysis (von Mises Criterion):\n');
 if factor_of_safety >= 4.0
@@ -419,6 +378,7 @@ elseif factor_of_safety > 1.0
 else
     fprintf('  ✗ Factor of safety < 1.0: FAILURE (yielding predicted)\n');
 end
+
 if results.deflection_ratio < 0.01
     fprintf('  ✓ Deflection < 1%% of height: PASS (acceptable)\n');
 else
@@ -431,6 +391,7 @@ if D < 1.0
 else
     fprintf('  ✗ Damage ratio ≥ 1.0: FAIL (fatigue failure predicted)\n');
 end
+
 if FS_fatigue > 10
     fprintf('  ✓ Fatigue FS > 10: EXCELLENT (industry standard met)\n');
 elseif FS_fatigue > 3
