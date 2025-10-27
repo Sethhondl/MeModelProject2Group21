@@ -177,8 +177,8 @@ fprintf('DELIVERABLE 2: PITCH OPTIMIZATION\n');
 fprintf('========================================\n');
 
 % Operating conditions (from Canvas)
-V2 = 9.6;                    % Wind speed [m/s]
-TSR2 = 7.85;                 % Tip speed ratio [-]
+V2 = 7.2;                    % Wind speed [m/s]
+TSR2 = 7.68;                 % Tip speed ratio [-]
 omega2 = TSR2 * V2 / R;      % Angular velocity [rad/s]
 rpm2 = omega2 * 60/(2*pi);   % Convert to rpm
 
@@ -228,7 +228,7 @@ fprintf('DELIVERABLE 3: 2D OPTIMIZATION\n');
 fprintf('========================================\n');
 
 % Operating conditions (from Canvas)
-V3 = 8.4;                    % Wind speed [m/s]
+V3 = 5.6;                    % Wind speed [m/s]
 
 fprintf('Operating conditions:\n');
 fprintf('  Wind speed: %.1f m/s\n\n', V3);
@@ -285,7 +285,7 @@ fprintf('DELIVERABLE 4: POWER LIMITING\n');
 fprintf('========================================\n');
 
 % Operating conditions (from Canvas)
-V4 = 21.0;                   % Wind speed [m/s]
+V4 = 18.0;                   % Wind speed [m/s]
 rpm4_max = 15.5;             % Maximum rotor speed [rpm]
 omega4 = rpm4_max * 2*pi/60; % Convert to rad/s
 
@@ -1080,3 +1080,4 @@ function deflection = calculate_deflection(z, M, D, t, E)
         deflection(i) = deflection(i-1) + (slope(i-1) + slope(i))/2 * dz;
     end
 end
+
