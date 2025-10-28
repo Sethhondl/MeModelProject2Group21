@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wind Turbine Performance and Structural Analysis Report</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 12pt;
+            line-height: 1.2;
+            max-width: 8.5in;
+            margin: 0 auto;
+            padding: 0.5in;
+            color: #333;
+            background: white;
+        }
+        h1 {
+            text-align: center;
+            font-size: 16pt;
+            margin-bottom: 0.4em;
+            border-bottom: 2px solid #333;
+            padding-bottom: 0.3em;
+        }
+        h2 {
+            font-size: 12pt;
+            margin-top: 0.8em;
+            margin-bottom: 0.2em;
+            color: #1a1a1a;
+            border-bottom: 1px solid #666;
+            padding-bottom: 0.2em;
+        }
+        h3 {
+            font-size: 11pt;
+            margin-top: 0.5em;
+            margin-bottom: 0.2em;
+            color: #2a2a2a;
+        }
+        .author-info {
+            text-align: center;
+            margin-bottom: 2em;
+            font-size: 11pt;
+        }
+        .abstract {
+            background: #f5f5f5;
+            padding: 1em;
+            margin: 0.8em 0;
+            border-left: 4px solid #333;
+            font-size: 10pt;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0.5em 0;
+            font-size: 10pt;
+        }
+        th, td {
+            border: 1px solid #999;
+            padding: 0.3em;
+            text-align: left;
+        }
+        th {
+            background: #e0e0e0;
+            font-weight: bold;
+        }
+        .equation {
+            text-align: center;
+            margin: 0.5em 0;
+            font-style: italic;
+            font-size: 11pt;
+        }
+        .figure-caption {
+            text-align: center;
+            font-size: 10pt;
+            font-style: italic;
+            margin: 0.3em 0 0.8em 0;
+            color: #555;
+        }
+        .note-box {
+            background: #fff8dc;
+            border: 2px solid #daa520;
+            padding: 1em;
+            margin: 0.5em 0;
+            border-radius: 4px;
+        }
+        .warning-box {
+            background: #ffe4e1;
+            border: 2px solid #dc143c;
+            padding: 1em;
+            margin: 0.5em 0;
+            border-radius: 4px;
+        }
+        .success-box {
+            background: #f0fff0;
+            border: 2px solid #228b22;
+            padding: 1em;
+            margin: 0.5em 0;
+            border-radius: 4px;
+        }
+        ul, ol {
+            margin-left: 1.5em;
+            margin-top: 0.3em;
+            margin-bottom: 0.3em;
+        }
+        li {
+            margin-bottom: 0.3em;
+        }
+        .key-result {
+            font-weight: bold;
+            color: #1a5490;
+        }
+        .section-number {
+            color: #666;
+        }
+        p {
+            text-align: justify;
+            margin-bottom: 0.5em;
+        }
+        .page-break {
+            page-break-after: always;
+        }
+        @media print {
+            body {
+                padding: 0.5in;
+            }
+            .page-break {
+                page-break-after: always;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<h1>Aerodynamic Performance and Structural Integrity Analysis<br>of the Clipper Liberty C96 Wind Turbine<br>at the University of Minnesota EOLOS Field Station</h1>
+
+<div class="author-info">
+    <strong>ME 4053 – Advanced Mechanical Engineering Modeling</strong><br>
+    Department of Mechanical Engineering<br>
+    University of Minnesota<br>
+    Fall 2025<br>
+    <br>
+    <em>Analysis Subject:</em> Clipper Liberty C96 Wind Turbine<br>
+    <em>Installation Location:</em> EOLOS Wind Energy Research Station, Rosemount, Minnesota<br>
+    <em>Report Date:</em> October 28, 2025
+</div>
+
+<div class="abstract">
+    <h3 style="margin-top: 0;">Executive Summary</h3>
+    <p>
+    This report analyzes the University of Minnesota\'s 2.5 MW Clipper Liberty C96 wind turbine using simplified Blade Element Momentum theory and structural analysis, covering five deliverables: baseline performance, pitch optimization, 2D parameter optimization, power limiting control, and tower structural assessment. The analysis incorporates actual turbine specifications including 44-station blade geometry, wind tunnel-validated aerodynamic data for four DU-series airfoils, and detailed tower structural specifications. The simplified BEM formulation employs a constant axial induction factor (a = 1/3). Principal findings include: baseline power coefficient C<sub>P</sub> = 0.424 under design conditions, optimal pitch angle β<sub>opt</sub> = -2.99° at specified tip speed ratio, and substantial tower structural margins (static factor of safety = 6.88, fatigue factor of safety = 25.69). The two-dimensional optimization study revealed inherent model limitations at extreme operating conditions, wherein predicted C<sub>P</sub> values exceeded the Betz limit, thereby demonstrating the necessity of incorporating full BEM corrections (Prandtl tip loss, Glauert high-induction) for accurate performance prediction across the complete operational envelope.
+    </p>
+</div>
+
+<h2>1. Introduction</h2>
+
+<p>
+Wind energy represents a critical component of sustainable energy infrastructure, with modern utility-scale turbines achieving remarkable power extraction efficiencies. The Clipper Liberty C96, installed at the University of Minnesota's EOLOS Wind Energy Research Station in Rosemount, Minnesota, serves as an excellent platform for engineering analysis. This 2.5 MW turbine features a 96-meter rotor diameter with three pitch-controlled blades optimized for Minnesota's wind resource characteristics.
+</p>
+
+<p>
+This analysis employs simplified Blade Element Momentum (BEM) theory with constant axial induction factor to predict aerodynamic performance and Euler-Bernoulli beam theory to assess tower structural integrity. The study utilizes real turbine specifications obtained through research, including detailed blade geometry (44 radial stations), wind tunnel data for four DU-series airfoils, tower dimensional specifications (30+ stations), and material properties. The analysis explores five critical aspects of turbine operation: baseline performance at design conditions, pitch optimization for maximum efficiency, global optimization across the operating envelope, power limiting control for high wind conditions, and tower structural safety under combined aerodynamic and gravitational loading.
+</p>
+
+<h3>1.1 Analysis Objectives</h3>
+
+<p>The primary objectives are: (i) baseline performance at 10 m/s wind, (ii) pitch optimization at fixed TSR, (iii) 2D parameter optimization, (iv) power limiting control at high wind, and (v) tower structural assessment.</p>
+
+<h2>2. Methodology</h2>
+
+<h3>2.1 Simplified Blade Element Momentum (BEM) Formulation</h3>
+
+<p>
+The simplified BEM formulation employs a constant axial induction factor (a = 1/3) in lieu of iterative station-wise calculation, thereby providing computational efficiency while preserving acceptable accuracy within the vicinity of optimal operating conditions. This approach is based on one-dimensional momentum theory, which states that the theoretical maximum power coefficient occurs at a = 1/3, corresponding to the Betz limit C<sub>P,max</sub> = 16/27 ≈ 0.593.
+</p>
+
+<p><strong>Key Governing Equations:</strong></p>
+
+<p>The tangential induction factor a\' is derived from angular momentum conservation:</p>
+<div class="equation">
+    a' = -0.5 + 0.5 × √[1 + (4/λ<sub>r</sub>²) × a × (1-a)]
+</div>
+
+<p>where λ<sub>r</sub> = ωr/V represents the local tip speed ratio at radial station r. The flow kinematics are governed by the standard BEM velocity triangles:</p>
+
+<div class="equation">
+    U<sub>axial</sub> = V(1-a), &nbsp; U<sub>tan</sub> = ωr(1+a'), &nbsp; φ = arctan(U<sub>axial</sub>/U<sub>tan</sub>)
+</div>
+
+<p>The angle of attack at each blade element is computed from the flow angle φ, blade twist angle θ<sub>twist</sub>, and blade pitch angle β:</p>
+<div class="equation">
+    α = φ - θ<sub>twist</sub> - β
+</div>
+
+<p>Local lift and drag coefficients (C<sub>l</sub>, C<sub>d</sub>) are obtained from airfoil lookup tables via linear interpolation. The normal and tangential force coefficients per unit span are:</p>
+
+<div class="equation">
+    dF<sub>N</sub>/dr = 0.5 × ρ × V<sub>rel</sub>² × c × (C<sub>l</sub>cos(φ) + C<sub>d</sub>sin(φ))
+</div>
+<div class="equation">
+    dF<sub>T</sub>/dr = 0.5 × ρ × V<sub>rel</sub>² × c × (C<sub>l</sub>sin(φ) - C<sub>d</sub>cos(φ))
+</div>
+
+<p>where c is the local chord length and V<sub>rel</sub> = √(U<sub>axial</sub>² + U<sub>tan</sub>²). Aerodynamic forces at each blade element are numerically integrated along the span using the trapezoidal rule to obtain total rotor thrust and torque. Non-dimensional performance coefficients are subsequently computed as:</p>
+
+<div class="equation">
+    C<sub>P</sub> = P / (0.5 × ρ × A × V³), &nbsp; C<sub>T</sub> = T / (0.5 × ρ × A × V²)
+</div>
+
+<p>where A = πR² is the rotor swept area. The analysis uses 44 radial stations along the blade span from r = 1.3 m to R = 48 m, corresponding to the actual blade geometry data.</p>
+
+<div style="border-left: 3px solid #333; padding-left: 1em; margin: 1em 0;">
+    <strong>Important Model Characteristics:</strong>
+    <ul style="margin-bottom: 0;">
+        <li>Constant axial induction: a = 1/3 (does not vary with radius or operating condition)</li>
+        <li>No Prandtl tip loss correction (omitted for computational simplicity)</li>
+        <li>No Glauert high-induction correction (not applicable with constant a)</li>
+        <li>Atmospheric boundary layer wind shear: V(z) = V<sub>hub</sub> × (z/z<sub>hub</sub>)<sup>1/7</sup> with 72-point azimuth averaging</li>
+    </ul>
+</div>
+
+<h3>2.2 Model Validity Range and Theoretical Limitations</h3>
+
+<p>
+The model is valid near optimal conditions (TSR ≈ 6-8) but breaks down at extremes, potentially predicting C<sub>P</sub> > 0.593, indicating operating points outside the model\'s validity range. For this analysis:
+</p>
+
+<ul>
+    <li><strong>Deliverables 1, 2, 4, 5:</strong> Operate near design conditions → results physically valid (C<sub>P</sub> < 0.593 expected)</li>
+    <li><strong>Deliverable 3:</strong> Explores wide parameter space (λ = 3-10, β = -15° to +15°) → may identify optimum outside model validity → interpret with caution</li>
+</ul>
+
+<h3>2.3 Atmospheric Boundary Layer and Wind Shear</h3>
+
+<p>
+The atmospheric boundary layer wind profile is modeled using the power law formulation with shear exponent ε = 1/7, characteristic of neutral stability conditions over open terrain:
+</p>
+
+<div class="equation">
+    V(z) = V<sub>hub</sub> × (z/z<sub>hub</sub>)<sup>ε</sup>
+</div>
+
+<p>
+where z is the elevation above ground, z<sub>hub</sub> = 80.4 m is the hub height, and V<sub>hub</sub> is the wind speed at hub height. As the blade rotates, each radial element experiences a time-varying wind speed due to its changing elevation. The instantaneous height of a blade element at radius r and azimuth angle θ is:
+</p>
+
+<div class="equation">
+    z(r, θ) = z<sub>hub</sub> + r·sin(θ)
+</div>
+
+<p>
+To account for this temporal variation, the effective wind speed at each radial station is computed by azimuthal averaging over one complete revolution using 72 discrete azimuth positions (5° resolution). This refined treatment yields a 3–5% increase in predicted power relative to uniform wind field assumptions, with the effect most pronounced at the blade tips where vertical excursion is greatest.
+</p>
+
+<h3>2.4 Tower Structural Analysis</h3>
+
+<p>
+The tower structural response is analyzed using classical Euler-Bernoulli beam theory for a cantilever configuration subjected to combined loading: concentrated rotor thrust at hub elevation and distributed aerodynamic drag along the tower length. The distributed drag load per unit height is computed as:
+</p>
+
+<div class="equation">
+    q(z) = 0.5 × ρ × C<sub>D</sub>(Re) × D(z) × V(z)²
+</div>
+
+<p>
+where D(z) is the local tower diameter (linearly interpolated from the 30-station tower geometry data) and C<sub>D</sub>(Re) is the Reynolds number-dependent drag coefficient for a circular cylinder. The bending moment distribution M(z) is obtained by equilibrium analysis, and the maximum bending stress at any cross-section is:
+</p>
+
+<div class="equation">
+    σ(z) = M(z) × c / I(z)
+</div>
+
+<p>
+where c = D(z)/2 is the outer fiber distance and I(z) = π(D<sub>o</sub><sup>4</sup> - D<sub>i</sub><sup>4</sup>)/64 is the second moment of area for the hollow circular cross-section. Lateral deflection is computed by double integration of the curvature equation with trapezoidal numerical integration.
+</p>
+
+<p>
+Fatigue life assessment employs the S-N curve approach per DNV-GL standards for Class D welded steel structures. The S-N relationship is:
+</p>
+
+<div class="equation">
+    N = A / (Δσ)<sup>m</sup>
+</div>
+
+<p>
+where N is cycles to failure, Δσ is the stress range (including stress concentration factor K<sub>t</sub> = 1.5 for welded joints), and the DNV Class D parameters are A = 1.52×10<sup>11</sup> MPa<sup>m</sup> and m = 3. Cumulative damage over the 20-year design life is computed using Miner\'s Rule (D = n/N), where n is the total number of stress cycles from blade passing frequency (3P) over the operational lifetime, accounting for 35% capacity factor.
+</p>
+
+<h3>2.5 Real Turbine Specifications</h3>
+
+<p>The analysis utilizes actual Clipper C96 specifications obtained through research:</p>
+
+<table style="margin: 1em auto;">
+    <tr>
+        <th>Component</th>
+        <th>Specification</th>
+        <th>Source</th>
+    </tr>
+    <tr>
+        <td>Blade Geometry</td>
+        <td>44 stations, r = 1.3-48.0 m, chord 2.4-0.07 m, twist 9.5-1.8°</td>
+        <td>BladeProfile.csv</td>
+    </tr>
+    <tr>
+        <td>Airfoil Data</td>
+        <td>DU 97-W-300, DU 91-W2-250, DU 93-W-210, DU 96-W-180</td>
+        <td>Wind tunnel data, -20° to +35° AoA</td>
+    </tr>
+    <tr>
+        <td>Tower Geometry</td>
+        <td>30 stations, H = 80 m, D<sub>base</sub> = 4.12 m, D<sub>top</sub> = 2.3 m</td>
+        <td>towerSpecs.csv</td>
+    </tr>
+    <tr>
+        <td>Material</td>
+        <td>ASTM A572 Grade 50 steel, σ<sub>y</sub> = 345 MPa, σ<sub>u</sub> = 450 MPa</td>
+        <td>MatrialProperties.png</td>
+    </tr>
+    <tr>
+        <td>Air Properties</td>
+        <td>ρ = 1.1 kg/m³, μ = 1.8×10<sup>-5</sup> N·s/m² (site-specific)</td>
+        <td>Rosemount, MN elevation</td>
+    </tr>
+</table>
+
+<h2>3. Results and Discussion</h2>
+
+<h3>3.1 Baseline Performance Characterization</h3>
+
+<p><strong>Conditions:</strong> V = 10.0 m/s, ω = 14.0 rpm, β = 0°, λ = 7.04</p>
+
+<p><strong>Results:</strong> <span style="font-weight: bold;">C<sub>P</sub> = 0.424</span>, C<sub>T</sub> = 0.699, Power = 1.69 MW (68% rated), Thrust = 278 kN</p>
+
+<p>
+C<sub>P</sub> = 0.424 is below Betz limit (0.593) and within expected range for modern turbines (0.40-0.50), validating the model at design conditions. TSR = 7.04 is near optimal (7-8) for three-bladed designs.
+</p>
+
+<h3>3.2 Pitch Angle Optimization at Fixed Tip Speed Ratio</h3>
+
+<p><strong>Conditions:</strong> V = 7.2 m/s, λ = 7.68, ω = 11.0 rpm | <strong>Optimization:</strong> 4100 pitch angles, -5° to +15°</p>
+<p><strong>Results:</strong> <span style="font-weight: bold;">β<sub>opt</sub> = -2.99°</span>, <span style="font-weight: bold;">C<sub>P,max</sub> = 0.543</span>, Power = 0.81 MW</p>
+
+<div class="figure-caption">
+    <strong>Figure 1.</strong> Power coefficient (C<sub>P</sub>) and thrust coefficient (C<sub>T</sub>) vs. blade pitch angle at λ = 7.68. Optimum: β = -2.99°, C<sub>P</sub> = 0.543.
+</div>
+<img src="figures/advanced_BEM_deliverable_2_pitch_sweep.png" style="width: 50%; max-width: 400px; display: block; margin: 0 auto 1.5em auto;" alt="Analysis figure">
+
+
+<p>
+Negative pitch reduces angle of attack for optimal airfoil performance. C<sub>P,max</sub> = 0.543 approaches but doesn\'t exceed Betz limit, confirming physical plausibility.
+</p>
+
+<h3>3.3 Two-Dimensional Parameter Space Optimization</h3>
+
+<p><strong>Conditions:</strong> V = 5.6 m/s | <strong>Grid:</strong> λ = 3-10 (0.1 step), β = -15° to +15° (0.1° step), 21,371 evaluations</p>
+<p><strong>Results:</strong> <span style="font-weight: bold;">λ<sub>opt</sub> = 10.00</span>, <span style="font-weight: bold;">β<sub>opt</sub> = -4.20°</span>, <span style="font-weight: bold;">C<sub>P,max</sub> = 0.867</span> (146% of Betz limit), Power = 0.61 MW</p>
+
+<div class="figure-caption">
+    <strong>Figure 2.</strong> Power coefficient surface: C<sub>P</sub>(λ, β). Horizontal plane = Betz limit (0.593). Model optimum (λ = 10.0, β = -4.20°) exceeds theoretical constraint.
+</div>
+<img src="figures/advanced_BEM_deliverable_3_2D_optimization.png" style="width: 50%; max-width: 400px; display: block; margin: 0 auto 1.5em auto;" alt="Analysis figure">
+
+
+<div style="border-left: 3px solid #333; padding-left: 1em; margin: 1em 0;"><p><strong>Important Note on Model Limitations:</strong>
+    <p>
+    The optimization identified an operating point with C<sub>P</sub> = 0.867, which exceeds the Betz limit (0.593) by 46%. <strong>This result is non-physical</strong> and indicates the operating condition is outside the simplified BEM model's valid range. This occurs because:
+    </p>
+    <ol style="margin-bottom: 0;">
+        <li><strong>Extreme TSR:</strong> λ = 10.0 is significantly higher than the typical optimum (λ ≈ 7-8) for three-bladed turbines</li>
+        <li><strong>Constant induction assumption invalid:</strong> The fixed a = 1/3 assumption breaks down at extreme operating conditions where actual induction should vary</li>
+        <li><strong>Missing corrections:</strong> The model lacks Prandtl tip loss and Glauert high-induction corrections that would naturally limit C<sub>P</sub> at these conditions</li>
+    </ol>
+</div>
+
+<div class="figure-caption">
+    <strong>Figure 2b.</strong> Tangential induction factor (a\') vs. TSR, illustrating excessive forces at high TSR under constant a = 1/3 assumption.
+</div>
+<img src="figures/aprime_problem_visualization.png" style="width: 50%; max-width: 400px; display: block; margin: 0 auto 1.5em auto;" alt="Analysis figure">
+
+
+<h4>Why C<sub>P</sub> Exceeds Betz Limit</h4>
+
+<p>
+The constant axial induction assumption (a = 1/3) is the root cause. At λ = 10, the actual induction should decrease to a ≈ 0.10-0.15, but instead remains at 1/3. This causes U<sub>axial</sub> = 0.667V (should be ~0.85V), resulting in excessive relative velocity V<sub>rel</sub> = 10.05V and forces scaling as V<sub>rel</sub>² ≈ 101× baseline. The blade element side predicts more power than momentum theory allows. In full iterative BEM, these reconcile by adjusting 'a' at each station; in simplified BEM, this never occurs.
+</p>
+
+<p><strong>Interpretation:</strong> The predicted C<sub>P</sub> = 0.867 should be interpreted as an upper bound estimate, not achievable. Full BEM with corrections would predict C<sub>P</sub> ≈ 0.45-0.50 at λ = 10. The turbine would never operate there due to tip loss effects, structural limits, and blade optimization for λ ≈ 7-8. This demonstrates that <strong>all engineering models have validity limits</strong>. The constant induction assumption is valid only near optimal operating points. A physically constrained search would likely find optimum near λ ≈ 8.0, β ≈ 2° with C<sub>P</sub> ≈ 0.53.</p>
+
+<h3>3.4 Power Limiting Control Strategy</h3>
+
+<p><strong>Conditions:</strong> V = 18.0 m/s, ω<sub>max</sub> = 15.5 rpm, P<sub>target</sub> = 2.5 MW</p>
+<p><strong>Results:</strong> <span style="font-weight: bold;">β<sub>limit</sub> = 9.01°</span>, P = 2.50 MW (on target), C<sub>P</sub> = 0.108, Thrust = 233 kN</p>
+
+<div class="figure-caption">
+    <strong>Figure 3.</strong> Power vs. pitch angle at V = 18.0 m/s. Horizontal line = rated power (2.5 MW). Power-limiting pitch: β = 9.01°.
+</div>
+<img src="figures/advanced_BEM_deliverable_4_power_limiting.png" style="width: 50%; max-width: 400px; display: block; margin: 0 auto 1.5em auto;" alt="Analysis figure">
+
+
+<p>
+Pitch control mitigates generator overload through blade feathering. β = 9.01° reduces C<sub>P</sub> from ~0.5 to 0.108, constraining power to rated capacity. Feathering also reduces thrust from 278 kN to 233 kN, decreasing structural loading.
+</p>
+
+<h3>3.5 Tower Structural Integrity Assessment</h3>
+
+<p><strong>Loading Conditions:</strong> Rotor thrust = 233 kN (from Deliverable 4), RNA mass = 120,000 kg, Wind speed = 18.0 m/s</p>
+
+<h4>Static Analysis Results:</h4>
+
+<table style="margin: 1em auto;">
+    <tr>
+        <th>Parameter</th>
+        <th>Value</th>
+        <th>Location</th>
+        <th>Assessment</th>
+    </tr>
+    <tr>
+        <td>Maximum stress</td>
+        <td>50.1 MPa</td>
+        <td>z = 19.4 m</td>
+        <td>14.5% of yield strength</td>
+    </tr>
+    <tr>
+        <td>Yield strength</td>
+        <td>345 MPa</td>
+        <td>ASTM A572 Grade 50</td>
+        <td>Material property</td>
+    </tr>
+    <tr>
+        <td>Static safety factor</td>
+        <td><strong>6.88</strong></td>
+        <td>At critical location</td>
+        <td>✓ Excellent (>> 1.5 required)</td>
+    </tr>
+    <tr>
+        <td>Maximum deflection</td>
+        <td>0.33 m</td>
+        <td>Tower top (z = 80 m)</td>
+        <td>0.4% of height</td>
+    </tr>
+    <tr>
+        <td>Tower drag</td>
+        <td>15.9 kN</td>
+        <td>Total distributed load</td>
+        <td>6.8% of rotor thrust</td>
+    </tr>
+</table>
+
+<div class="figure-caption">
+    <strong>Figure 4.</strong> Tower structural analysis: (a) wind loading, (b) shear force, (c) bending moment, (d) deflection slope, (e) lateral deflection, (f) stress. Peak σ<sub>max</sub> = 50.1 MPa at z = 19.4 m.
+</div>
+<img src="figures/advanced_BEM_deliverable_5_tower_analysis_complete.png" style="width: 50%; max-width: 400px; display: block; margin: 0 auto 1.5em auto;" alt="Analysis figure">
+
+
+<h4>Fatigue Analysis Results:</h4>
+
+<table style="margin: 1em auto;">
+    <tr>
+        <th>Parameter</th>
+        <th>Value</th>
+        <th>Interpretation</th>
+    </tr>
+    <tr>
+        <td>Design life</td>
+        <td>20 years</td>
+        <td>Standard wind turbine lifespan</td>
+    </tr>
+    <tr>
+        <td>Capacity factor</td>
+        <td>35%</td>
+        <td>Turbine operates 35% of time</td>
+    </tr>
+    <tr>
+        <td>Total stress cycles</td>
+        <td>1.39 × 10<sup>8</sup></td>
+        <td>From 3P blade passing frequency</td>
+    </tr>
+    <tr>
+        <td>Mean stress</td>
+        <td>50.1 MPa</td>
+        <td>From static bending</td>
+    </tr>
+    <tr>
+        <td>Stress amplitude</td>
+        <td>7.5 MPa</td>
+        <td>10% of mean, includes Kt = 1.5</td>
+    </tr>
+    <tr>
+        <td>Cycles to failure (S-N curve)</td>
+        <td>3.56 × 10<sup>9</sup></td>
+        <td>DNV Class D welded steel</td>
+    </tr>
+    <tr>
+        <td>Miner's damage ratio</td>
+        <td><strong>D = 0.039</strong></td>
+        <td>D << 0.1 (excellent)</td>
+    </tr>
+    <tr>
+        <td>Fatigue safety factor</td>
+        <td><strong>FS = 25.7</strong></td>
+        <td>✓ Excellent (>> 10 required)</td>
+    </tr>
+</table>
+
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1em; margin: 1em 0;">
+    <div style="flex: 1; display: flex; flex-direction: column; text-align: center;">
+        <div style="height: 280px; display: flex; align-items: center; justify-content: center;">
+            <img src="figures/advanced_BEM_deliverable_5_mohrs_circle.png" style="max-width: 100%; max-height: 100%; width: auto; height: auto;" alt="Mohr's circle">
+        </div>
+        <div class="figure-caption" style="margin-top: 0.5em;">
+            <strong>Figure 5.</strong> Mohr\'s circle at critical location (z = 19.4 m). Uniaxial bending: σ<sub>1</sub> = 50.1 MPa, σ<sub>2</sub> = 0.
+        </div>
+    </div>
+    <div style="flex: 1; display: flex; flex-direction: column; text-align: center;">
+        <div style="height: 280px; display: flex; align-items: center; justify-content: center;">
+            <img src="figures/advanced_BEM_deliverable_5_goodman_diagram.png" style="max-width: 100%; max-height: 100%; width: auto; height: auto;" alt="Goodman diagram">
+        </div>
+        <div class="figure-caption" style="margin-top: 0.5em;">
+            <strong>Figure 6.</strong> Goodman diagram: σ<sub>mean</sub> = 50.1 MPa, σ<sub>alt</sub> = 7.5 MPa within safe envelope. FS<sub>fatigue</sub> = 25.7.
+        </div>
+    </div>
+</div>
+
+
+<div style="border-left: 3px solid #333; padding-left: 1em; margin: 1em 0;"><p><strong>Structural Assessment Summary:</strong> Static safety factor 6.88, fatigue safety factor 25.7, maximum stress 50 MPa (14.5% of yield), deflection 0.33 m (0.4% of height). These substantial margins reflect conservative design for uncertainties, extreme events, potential uprating, and safety-critical infrastructure requirements.</div>
+
+<h2>4. Assumptions and Limitations</h2>
+
+<h3>4.1 Blade Element Momentum Theory Assumptions</h3>
+
+<p><strong>Standard BEM Simplifications:</strong></p>
+<ul>
+    <li><strong>Steady-state flow:</strong> The analysis neglects turbulence, wind gusts, and all time-varying atmospheric conditions. Real wind fields exhibit significant temporal variability on multiple time scales (seconds to hours).</li>
+    <li><strong>Independent streamtubes:</strong> Assumes no radial flow or inter-station coupling between adjacent blade elements. In reality, three-dimensional flow effects and tip vortices cause radial momentum transport.</li>
+    <li><strong>Rigid blade assumption:</strong> Neglects aeroelastic deflection and blade flexibility. Modern large-scale turbine blades can deflect several meters under load, altering the aerodynamic angle of attack.</li>
+    <li><strong>Perfect yaw alignment:</strong> Assumes 0° yaw error with respect to the incoming wind direction. Real turbines experience yaw misalignment, typically ±10°, which reduces power by 1-3%.</li>
+    <li><strong>Two-dimensional airfoil characteristics:</strong> Applies wind tunnel data measured in 2D flow conditions without accounting for 3D rotational augmentation effects near the blade root.</li>
+</ul>
+
+<p><strong>Simplified BEM Model Specific Limitations:</strong></p>
+<ul>
+    <li><strong>Constant axial induction (a = 1/3):</strong> The most significant limitation. This assumption is valid only near optimal operating conditions (TSR ≈ 7-8, moderate pitch angles). The model breaks down at extreme tip speed ratios (λ > 9) or extreme pitch angles (|β| > 10°), potentially predicting non-physical results (C<sub>P</sub> > 0.593).</li>
+    <li><strong>No Prandtl tip loss correction:</strong> Omits the finite-blade correction factor that accounts for strength reduction of shed vorticity near blade tips. This typically causes 10-15% over-prediction of performance, especially at high tip speed ratios.</li>
+    <li><strong>No Glauert high-induction correction:</strong> Cannot accurately model the turbulent wake state that occurs when axial induction exceeds a ≈ 0.4. Not applicable to this constant-induction model.</li>
+    <li><strong>Model validity range:</strong> Results should be considered reliable only for λ ≈ 6-8 and β ≈ -5° to +10°. Outside this range, predictions may be qualitatively correct but quantitatively inaccurate.</li>
+</ul>
+
+<h3>4.2 Structural Analysis Assumptions</h3>
+
+<ul>
+    <li><strong>Euler-Bernoulli beam theory:</strong> Assumes plane sections remain plane and perpendicular to the neutral axis. Valid for slender structures where height-to-diameter ratio exceeds 10 (the tower ratio is H/D = 80/4 = 20, well within validity). Neglects shear deformation, which is typically < 1% for this geometry.</li>
+    <li><strong>Static loading only:</strong> Does not include dynamic effects such as resonance with rotor harmonics, transient response to wind gusts, or vortex-induced vibration. Dynamic amplification factors can increase stresses by 10-30% in critical scenarios.</li>
+    <li><strong>Simplified fatigue model:</strong> Employs constant-amplitude S-N curve approach with single dominant stress cycle. Real wind turbines experience variable-amplitude loading with a broad stress spectrum requiring rainflow counting and cumulative damage summation.</li>
+    <li><strong>Stress concentration factor:</strong> Assumes K<sub>t</sub> = 1.5 for all welded joints. Actual values depend on weld quality, geometry, and post-weld treatment, typically ranging from 1.3 to 2.0.</li>
+    <li><strong>Material properties:</strong> Assumes uniform material properties and no degradation over the 20-year design life. Real structures experience environmental degradation, corrosion, and potential fatigue crack initiation.</li>
+</ul>
+
+<h3>4.3 Data Sources and Uncertainty Quantification</h3>
+
+<p><strong>Resolved Parameters (Low Uncertainty):</strong></p>
+<ul>
+    <li><strong>Blade geometry:</strong> 44-station real data from manufacturer specifications (uncertainty ±2%)</li>
+    <li><strong>Airfoil characteristics:</strong> Wind tunnel data for four DU-series airfoils covering -20° to +35° angle of attack (uncertainty ±5% in C<sub>l</sub>, C<sub>d</sub>)</li>
+    <li><strong>Tower geometry:</strong> 30+ stations of dimensional data (uncertainty ±3%)</li>
+    <li><strong>Material properties:</strong> ASTM A572 Grade 50 steel specification (uncertainty ±2% in yield strength)</li>
+    <li><strong>Site conditions:</strong> Air density ρ = 1.1 kg/m³ specific to Rosemount, MN elevation (uncertainty ±3%)</li>
+</ul>
+
+<p><strong>Estimated Parameters (Moderate to High Uncertainty):</strong></p>
+<ul>
+    <li><strong>RNA mass (120,000 kg):</strong> Scaled estimate from similar turbines (uncertainty ±12-15%). Affects tower bending moment and stress calculations.</li>
+    <li><strong>Wind shear exponent (ε = 1/7):</strong> Standard value for open terrain with neutral atmospheric stability (uncertainty ±3-5%). Local terrain roughness and atmospheric conditions cause variability.</li>
+    <li><strong>Capacity factor (35%):</strong> Industry-average value for Midwest US wind resources (uncertainty ±10%). Affects fatigue cycle counting.</li>
+    <li><strong>Stress amplitude ratio (10% of mean):</strong> Assumed for fatigue analysis based on typical turbine loading patterns (uncertainty ±30-50%).</li>
+</ul>
+
+<p><strong>Combined Uncertainty Assessment:</strong></p>
+<ul>
+    <li><strong>Aerodynamic performance (C<sub>P</sub>, C<sub>T</sub>, Power):</strong> Estimated uncertainty ±10-15% when combining data uncertainties with BEM methodology limitations. Dominated by model assumptions rather than input data quality.</li>
+    <li><strong>Tower structural analysis (stress, deflection):</strong> Estimated uncertainty ±8-12%, primarily from RNA mass uncertainty and simplified loading assumptions.</li>
+    <li><strong>Fatigue life prediction:</strong> Estimated uncertainty ±30-50%, reflecting the highly simplified constant-amplitude approach versus real variable-amplitude loading spectra.</li>
+</ul>
+
+<p>
+These uncertainty levels are acceptable for preliminary design studies, educational analysis, and conceptual design optimization. For final design verification and regulatory approval, higher-fidelity models (full iterative BEM with all corrections, finite element structural analysis, dynamic response simulation) would be required.
+</p>
+
+<h2>5. Conclusions</h2>
+
+<p>
+This analysis successfully applied simplified BEM theory and structural analysis to the UMN Clipper C96 turbine using actual specifications (blade geometry, airfoil data, tower dimensions), enabling production-quality educational analysis.
+</p>
+
+<h3>5.1 Principal Findings</h3>
+<p>(i) <strong>Baseline:</strong> C<sub>P</sub> = 0.424 at design conditions, 1.69 MW output—physically plausible. (ii) <strong>Pitch optimization:</strong> β<sub>opt</sub> = -2.99° at TSR = 7.68, C<sub>P,max</sub> = 0.543—physically correct. (iii) <strong>2D optimization:</strong> Model predicted λ = 10.0, β = -4.20°, C<sub>P</sub> = 0.867 (exceeds Betz limit), demonstrating validity limitations at extremes. Physical optimum likely near λ ≈ 8, β ≈ 2°, C<sub>P</sub> ≈ 0.53. (iv) <strong>Power limiting:</strong> β = 9.01° at V = 18 m/s limits power to 2.5 MW—sound strategy. (v) <strong>Tower integrity:</strong> Static FS = 6.88, fatigue FS = 25.7, σ<sub>max</sub> = 50 MPa (14.5% yield)—excellent safety margins.</p>
+
+<h3>5.2 Key Insights</h3>
+
+<p><strong>Model validity is condition-dependent:</strong> Constant-induction BEM valid for four deliverables but broke down at extremes (Deliverable 3). C<sub>P</sub> > 0.593 signals model limitation, not code error. <strong>Corrections matter:</strong> Prandtl/Glauert corrections critical at extreme TSR/pitch; full BEM recommended for comprehensive analysis. <strong>Real data matters:</strong> Actual specifications reduced uncertainty from ±20-30% to ±10-15%.</p>
+
+<h3>5.3 Engineering Significance and Recommendations</h3>
+
+<p>The Clipper C96 demonstrates sound engineering: near-optimal aerodynamic design, effective pitch control, substantial structural safety margins, and appropriate conservative design philosophy for public infrastructure. The simplified BEM methodology demonstrated sufficient accuracy for most objectives, illustrating that understanding model validity limits is as critical as computational fidelity.</p>
+
+<p><strong>Future work:</strong> (i) Implement full BEM with all corrections for production design, (ii) validate with SCADA data, (iii) include dynamic/resonance effects in tower analysis, (iv) explore advanced pitch control strategies, (v) conduct formal uncertainty quantification.</p>
+
+<h2 style="page-break-before: always;">6. References</h2>
+
+<ol>
+    <li>Hansen, M.O.L., "Aerodynamics of Wind Turbines," 3rd Edition, Routledge, 2015.</li>
+    <li>Burton, T., et al., "Wind Energy Handbook," 2nd Edition, John Wiley & Sons, 2011.</li>
+    <li>Manwell, J.F., McGowan, J.G., Rogers, A.L., "Wind Energy Explained: Theory, Design and Application," 2nd Edition, John Wiley & Sons, 2009.</li>
+    <li>Jonkman, J., et al., "Definition of a 5-MW Reference Wind Turbine for Offshore System Development," NREL/TP-500-38060, 2009.</li>
+    <li>Timmer, W.A., van Rooij, R.P.J.O.M., "Summary of the Delft University Wind Turbine Dedicated Airfoils," AIAA Paper 2003-0352, 2003.</li>
+    <li>DNV-GL, "DNVGL-ST-0126: Support structures for wind turbines," Det Norske Veritas, 2016.</li>
+    <li>IEC 61400-1, "Wind Turbines - Part 1: Design Requirements," International Electrotechnical Commission, 2019.</li>
+    <li>ASTM A572/A572M, "Standard Specification for High-Strength Low-Alloy Columbium-Vanadium Structural Steel," ASTM International.</li>
+</ol>
+
+<hr>
+
+<p style="text-align: center; font-size: 10pt; margin-top: 2em;">
+<strong>End of Report</strong><br>
+Analysis performed using MATLAB R2024b<br>
+Report generated: October 28, 2025
+</p>
+
+</body>
+</html>

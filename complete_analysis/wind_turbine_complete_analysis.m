@@ -81,7 +81,7 @@ fprintf('Done.\n\n');
 fprintf('Loading blade geometry data...\n');
 
 % Load blade profile
-blade_data = readtable('WindTurbineSpec/BladeProfile.csv');
+blade_data = readtable('BladeProfile.csv');
 r_blade = blade_data.DistanceFromCenterOfRotation / 1000;  % mm to m
 chord_blade = blade_data.ChordLength / 1000;               % mm to m
 twist_blade = blade_data.BladeTwist;                       % degrees
@@ -92,7 +92,7 @@ fprintf('  Loaded %d blade stations from %.2f m to %.2f m\n', ...
 
 % Load tower geometry
 fprintf('Loading tower geometry data...\n');
-tower_data = readtable('WindTurbineSpec/towerSpecs.csv');
+tower_data = readtable('towerSpecs.csv');
 z_tower = tower_data.Height_mm_ / 1000;         % mm to m
 D_tower = tower_data.OD_mm_ / 1000;             % mm to m
 t_tower = tower_data.WallThk_mm_ / 1000;        % mm to m
@@ -108,7 +108,7 @@ airfoil_files = {'DU97-W-300', 'DU91-W2-250', 'DU93-W-210', 'DU96-W-180'};
 airfoil_data = struct();
 
 for i = 1:length(airfoil_files)
-    filename = sprintf('WindTurbineSpec/%s.csv', airfoil_files{i});
+    filename = sprintf('%s.csv', airfoil_files{i});
     data = readtable(filename);
     airfoil_data.(strrep(airfoil_files{i}, '-', '_')) = struct(...
         'alpha', data.AoA, ...
