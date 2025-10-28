@@ -205,9 +205,9 @@ for i = 1:length(pitch_range)
 end
 
 % Find optimal pitch
-[Cp2_max, idx_max] = max(Cp2_sweep);
-pitch2_opt = pitch_range(idx_max);
-Power2_max = Power2_sweep(idx_max);
+[Cp2_max, idx_max2] = max(Cp2_sweep);
+pitch2_opt = pitch_range(idx_max2);
+Power2_max = Power2_sweep(idx_max2);
 
 fprintf('\nResults:\n');
 fprintf('  Optimal pitch angle: %.2f deg\n', pitch2_opt);
@@ -269,8 +269,8 @@ end
 
 % Find global optimum
 % Note: Matrix is (n_pitch × n_lambda), so ind2sub returns [pitch_idx, lambda_idx]
-[Cp3_max, idx_max] = max(Cp3_map(:));
-[optimal_pitch_idx, optimal_lambda_idx] = ind2sub(size(Cp3_map), idx_max);
+[Cp3_max, idx_max3] = max(Cp3_map(:));
+[optimal_pitch_idx, optimal_lambda_idx] = ind2sub(size(Cp3_map), idx_max3);
 pitch3_opt = pitch_range3(optimal_pitch_idx);
 TSR3_opt = TSR_range3(optimal_lambda_idx);
 Power3_max = Power3_map(optimal_pitch_idx, optimal_lambda_idx);
@@ -592,7 +592,7 @@ set(gca, 'YColor', 'b');
 
 yyaxis right
 plot(pitch_range, Ct2_sweep, 'r-', 'LineWidth', 2.5);
-Ct2_opt = Ct2_sweep(idx_max);
+Ct2_opt = Ct2_sweep(idx_max2);
 plot(pitch2_opt, Ct2_opt, 'ro', 'MarkerSize', 10, 'MarkerFaceColor', 'r');
 ylabel('Thrust Coefficient C_t [-]', 'FontSize', 12);
 ylim([0, max(Ct2_sweep)*1.1]);
