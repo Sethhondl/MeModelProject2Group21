@@ -45,6 +45,106 @@ All values updated in `first_run/deliverables/deliverable_*.m` files.
 2. **Verify assumptions** documented in `first_run/ASSUMPTIONS.md`
 3. **Write final report** using generated figures and results
 
+### 🔧 Active Development Version (Updated: Oct 28, 2025)
+
+**Current Working Implementation:** `complete_analysis/` (Basic BEM variant)
+- Using simplified BEM with constant induction factor (a = 1/3)
+- Includes wind shear with azimuth averaging (72 azimuth points per station)
+- Includes Prandtl tip loss correction
+- Primary focus: Improving Deliverable 3 (2D optimization) results
+- File: `complete_analysis/wind_turbine_complete_analysis.m`
+
+**Reference Implementation:** External group's working code
+- Location: `Project2MEM-main/MATLAB CodeBase/Master.m`
+- Deliverable 3 implementation: Lines 441-573
+- BEM solver: Lines 1991-2031 (`solveBEMSection`)
+- Used as reference for deliverable 3 optimization approach
+
+### 📊 Implementation Comparison: Deliverable 3 (2D Optimization)
+
+#### Reference Implementation (Master.m - Lines 441-573)
+
+**Parameter Ranges:**
+- TSR (λ): 3 to 10, step 1.0 → **8 points**
+- Pitch: -15° to +15°, step 1° → **31 points**
+- Total: **248 evaluations**
+
+**BEM Approach:**
+- Closed-form per-station calculation with constant a = 1/3
+- Uses direct equation for a': `a' = -0.5 + 0.5 * sqrt(1 + (4/λ_r²) * a * (1-a))`
+- Per-station loop structure (calls `getSectionCoefficients()`)
+- Integrates using trapezoidal rule: `trapz(r_stations, dP)`
+- No explicit corrections in optimization loop
+
+**Performance:**
+- Runtime: ~10-15 seconds
+- Simple, fast computation
+
+#### Current Implementation (complete_analysis/ - Lines 224-279)
+
+**Parameter Ranges:**
+- TSR (λ): 4 to 12, step 0.5 → **17 points**
+- Pitch: -5° to +15°, step 1° → **21 points**
+- Total: **357 evaluations**
+
+**BEM Approach:**
+- Simplified BEM with constant a = 1/3
+- Full blade analysis per evaluation (calls `simplified_BEM()`)
+- Wind shear with 72 azimuth averaging points per station
+- Prandtl tip loss correction applied
+- More physically accurate but computationally intensive
+
+**Performance:**
+- Runtime: ~3-4 minutes
+- **10-15× slower** due to azimuth averaging and corrections
+
+#### Key Technical Differences
+
+| Feature | Reference (Master.m) | Current (complete_analysis) |
+|---------|---------------------|----------------------------|
+| **Computational structure** | Per-station loops | Full blade calls per evaluation |
+| **Wind shear** | Not applied in optimization | Applied with 72 azimuth points |
+| **Prandtl correction** | Not explicit | Applied (F correction) |
+| **Cp capping** | No capping | Caps at 0.593 (Betz limit) |
+| **Speed** | Very fast (~15 sec) | Slow (~3-4 min) |
+| **TSR exploration** | 3-10 (coarser) | 4-12 (finer, 0.5 step) |
+| **Pitch exploration** | -15° to +15° | -5° to +15° |
+
+#### Known Issues with Current Deliverable 3
+
+1. **Betz Limit Capping (CRITICAL):**
+   - Code caps Cp at 0.593 in `simplified_BEM()` (lines 968-972)
+   - May flatten optimization surface near true optimal conditions
+   - Makes it harder to identify exact maximum
+   - **Solution:** Remove capping during optimization or only warn
+
+2. **Wind Speed Verification:**
+   - Currently set to: `V3 = 5.6` m/s (line 232)
+   - Canvas specifies: V = 8.4 m/s for Deliverable 3
+   - **CRITICAL:** Verify and update if incorrect
+
+3. **Performance Trade-off:**
+   - Azimuth averaging (72 points) makes each evaluation slow
+   - Discourages exploring finer grids or wider parameter ranges
+   - **Option:** Reduce to 36 azimuth points (10° resolution) for 2× speedup
+
+4. **Grid Resolution:**
+   - Current: 17×21 = 357 points
+   - May need finer resolution around optimal region
+   - Consider 2-stage optimization (coarse → fine)
+
+#### Recommendations for Improvement
+
+**High Priority:**
+1. Verify wind speed matches Canvas value (line 232: V3 = 8.4 m/s)
+2. Remove or adjust Betz limit capping in optimization loop
+3. Consider reducing azimuth points from 72 to 36 for speed
+
+**Optional:**
+4. Increase grid resolution to 33×41 points (0.25° TSR, 0.5° pitch)
+5. Implement 2-stage optimization (coarse grid → fine grid near optimum)
+6. Add parallel computing if available (`parfor`)
+
 ---
 
 ## Project Organization (UPDATED: Oct 27, 2025)
@@ -590,8 +690,9 @@ See `first_run/ASSUMPTIONS.md` for complete documentation.
 
 ---
 
-**Last Updated:** October 27, 2025
-**Status:** Implementation complete with real data; Canvas conditions applied (V=9.6/8.4/21 m/s); ready to re-run analysis
+**Last Updated:** October 28, 2025
+**Status:** Active development on `complete_analysis/` (basic BEM); analyzing reference implementation for deliverable 3 improvements
 **Code Quality:** Production-level with comprehensive validation and documentation
-**Organization:** Clean dual-implementation structure (first_run = primary, second_run = educational comparison)
-**Next Action:** Re-run `first_run/main_analysis.m` to regenerate figures with new Canvas conditions
+**Organization:** Clean dual-implementation structure (first_run = primary, second_run = educational, complete_analysis = active development)
+**Current Focus:** Improving deliverable 3 (2D optimization) by analyzing reference implementation approach
+**Next Action:** Apply lessons from reference implementation to fix deliverable 3 in `complete_analysis/`
