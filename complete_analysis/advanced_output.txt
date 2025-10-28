@@ -1,0 +1,208 @@
+
+========================================
+CLIPPER C96 2.5 MW WIND TURBINE ANALYSIS
+========================================
+
+Loading turbine specifications...
+  Rotor radius: 48.0 m
+  Hub height: 80.4 m
+  Air density: 1.10 kg/m³
+  Axial induction factor: α = 0.333 (constant)
+Done.
+
+Loading blade geometry data...
+  Loaded 43 blade stations from 1.30 m to 48.00 m
+Loading tower geometry data...
+[Warning: Column headers from the file were modified to make them valid MATLAB
+identifiers before creating variable names for the table. The original column
+headers are saved in the VariableDescriptions property.
+Set 'VariableNamingRule' to 'preserve' to use the original column headers as
+table variable names.] 
+  Loaded 29 tower stations from 0.00 m to 77.70 m
+  Base diameter: 4.12 m, wall thickness: 0.039 m
+Loading airfoil performance data...
+  Loaded DU97-W-300: 56 data points
+  Loaded DU91-W2-250: 45 data points
+  Loaded DU93-W-210: 51 data points
+  Loaded DU96-W-180: 46 data points
+Done.
+
+Setting up BEM solver...
+Done.
+
+========================================
+DELIVERABLE 1: BASELINE PERFORMANCE
+========================================
+Operating conditions:
+  Wind speed: 10.0 m/s
+  Rotor speed: 14.0 rpm (1.466 rad/s)
+  Pitch angle: 0.0 deg
+
+Results:
+  Power coefficient: Cp = 0.4011
+  Thrust coefficient: Ct = 0.6584
+  Power: 1.60 MW
+  Thrust: 262.11 kN
+  Tip speed ratio: λ = 7.04
+Done.
+
+========================================
+DELIVERABLE 2: PITCH OPTIMIZATION
+========================================
+Operating conditions:
+  Wind speed: 7.2 m/s
+  Tip speed ratio: 7.68
+  Rotor speed: 11.00 rpm (1.152 rad/s)
+
+Running pitch sweep (41 points)...
+  Progress: 10/41
+  Progress: 20/41
+  Progress: 30/41
+  Progress: 40/41
+
+Results:
+  Optimal pitch angle: -3.00 deg
+  Maximum Cp: 0.5159
+  Power at optimal pitch: 0.77 MW
+Done.
+
+========================================
+DELIVERABLE 3: 2D OPTIMIZATION
+========================================
+Operating conditions:
+  Wind speed: 5.6 m/s
+
+Running 2D optimization (17 x 21 = 357 evaluations)...
+  Progress: TSR 6.0/17
+  Progress: TSR 8.5/17
+  Progress: TSR 11.0/17
+
+Results:
+  Optimal TSR: 8.50
+  Optimal pitch angle: -5.00 deg
+  Maximum Cp: 0.5930 (100.0% of Betz limit)
+  Power at optimum: 0.41 MW
+Done.
+
+========================================
+DELIVERABLE 4: POWER LIMITING
+========================================
+Operating conditions:
+  Wind speed: 18.0 m/s
+  Rotor speed: 15.5 rpm (max)
+  Power limit: 2.5 MW
+
+Running pitch sweep to find power-limiting angle...
+
+Results:
+  Power-limiting pitch angle: 8.50 deg
+  Power at this pitch: 2.50 MW (target: 2.5 MW)
+  Power coefficient: Cp = 0.1079
+  Thrust: 231.38 kN
+Done.
+
+========================================
+DELIVERABLE 5: TOWER ANALYSIS
+========================================
+Loading conditions:
+  Rotor thrust: 231.38 kN
+  RNA mass: 120000 kg
+  Wind speed at hub: 18.0 m/s
+
+Calculating tower drag forces...
+  Total tower drag: 15.91 kN
+Calculating stress and deflection...
+
+Static Analysis Results:
+  Maximum stress: 49.9 MPa at z = 19.4 m
+  Yield strength: 345.0 MPa
+  Factor of safety (static): 6.92
+  Maximum deflection: 0.33 m at tower top
+
+--- COMPLETE FATIGUE ANALYSIS ---
+S-N Curve Parameters:
+  Material: ASTM A572 Grade 50 welded connections
+  Slope parameter: m = 3.0 (DNV Class D)
+  Intercept: log10(C) = 12.18
+  Design life: 20 years
+  Capacity factor: 35% (65% downtime)
+
+Stress State at Critical Location (z = 19.4 m):
+  Mean stress: 49.9 MPa (constant bending)
+  Stress amplitude (raw): 5.0 MPa (10% of mean)
+  Stress concentration factor: Kt = 1.5 (welded joint)
+  Stress amplitude (corrected): 7.5 MPa
+
+Cycle Counting:
+  Average rotor speed: 12.6 rpm
+  Blade passing frequency: 12.6 rpm × 3 blades = 2259 cycles/hour
+  Total operating hours: 6.14e+04 hr (20 years × 35% capacity)
+  Total stress cycles: 1.386e+08 cycles
+
+S-N Curve Prediction:
+  Stress amplitude: 7.48 MPa
+  Cycles to failure: N_f = 3.616e+09 cycles
+
+Miner's Rule Cumulative Damage:
+  Damage ratio: D = n/N = 0.0383
+  Fatigue safety factor: FS = 1/D = 26.09
+
+Fatigue Assessment:
+  ✓ EXCELLENT: D < 0.1 (FS_fatigue > 10)
+    Design meets industry best practice for 20-year life
+
+Endurance Limit Check:
+  Corrected endurance limit: S_n = 2.02 MPa
+  ✗ Stress amplitude > S_n: Finite life (S-N curve applies)
+
+Fatigue Analysis Complete.
+
+========================================
+GENERATING FIGURES
+========================================
+2025-10-28 08:43:05.111 MATLAB_maci64[62689:3264818] CoreText note: Client requested name ".SFNS-Regular", it will get TimesNewRomanPSMT rather than the intended font. All system UI font access should be through proper APIs such as CTFontCreateUIFontForLanguage() or +[NSFont systemFontOfSize:].
+2025-10-28 08:43:05.111 MATLAB_maci64[62689:3264818] CoreText note: Set a breakpoint on CTFontLogSystemFontNameRequest to debug.
+2025-10-28 08:43:05.114 MATLAB_maci64[62689:3264818] CoreText note: Client requested name ".SFNS-Bold", it will get TimesNewRomanPSMT rather than the intended font. All system UI font access should be through proper APIs such as CTFontCreateUIFontForLanguage() or +[NSFont systemFontOfSize:].
+2025-10-28 08:43:05.118 MATLAB_maci64[62689:3264818] CoreText note: Client requested name ".SFNS-Regular", it will get TimesNewRomanPSMT rather than the intended font. All system UI font access should be through proper APIs such as CTFontCreateUIFontForLanguage() or +[NSFont systemFontOfSize:].
+2025-10-28 08:43:05.118 MATLAB_maci64[62689:3264818] CoreText note: Client requested name ".SFNS-Bold", it will get TimesNewRomanPSMT rather than the intended font. All system UI font access should be through proper APIs such as CTFontCreateUIFontForLanguage() or +[NSFont systemFontOfSize:].
+  Saved: advanced_BEM_deliverable_2_pitch_sweep.png (dual y-axis)
+  Saved: advanced_BEM_deliverable_3_2D_optimization.png
+  Saved: advanced_BEM_deliverable_4_power_limiting.png
+  Saved: advanced_BEM_deliverable_5_tower_analysis_complete.png
+  Generating Mohr's Circle visualization...
+  Saved: advanced_BEM_deliverable_5_mohrs_circle.png
+  Generating Goodman Diagram...
+  Saved: advanced_BEM_deliverable_5_goodman_diagram.png
+  Saved: advanced_BEM_deliverable_5_tower_stress.png
+  Saved: advanced_BEM_deliverable_5_tower_deflection.png
+Done. Generated 8 total figures.
+
+========================================
+ANALYSIS COMPLETE
+========================================
+
+Summary of Results:
+------------------
+Deliverable 1 (Baseline):
+  Cp = 0.4011, Power = 1.60 MW
+
+Deliverable 2 (Pitch Optimization):
+  Optimal pitch = -3.00 deg, Cp_max = 0.5159
+
+Deliverable 3 (2D Optimization):
+  Optimal TSR = 8.50, pitch = -5.00 deg
+  Cp_max = 0.5930 (100.0% of Betz limit)
+
+Deliverable 4 (Power Limiting):
+  Limiting pitch = 8.50 deg, Power = 2.50 MW
+
+Deliverable 5 (Tower Analysis):
+  Max stress = 49.9 MPa, SF_static = 6.92
+  Max deflection = 0.329 m
+  Fatigue: D_miner = 0.0383, FS_fatigue = 26.09
+
+All figures saved to ./figures/ directory at 300 DPI
+Analysis complete!
+
+Results saved to: wind_turbine_results.mat
+
