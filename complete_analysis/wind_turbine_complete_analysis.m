@@ -973,14 +973,16 @@ function [Cp, Ct, Power, Thrust, info] = simplified_BEM(V_wind, omega, pitch, ..
     Cp = Power / (0.5 * rho * V_wind^3 * A_rotor);
     Ct = Thrust / (0.5 * rho * V_wind^2 * A_rotor);
 
-    % Validation check - cap at Betz limit if exceeded
+    % Validation check - warn if Betz limit is exceeded (but don't cap)
     % Note: With α=1/3 constant everywhere, the simplified BEM may over-predict
     % at extreme operating conditions (very high/low TSR, large pitch angles)
-    if Cp > 0.593
-        %warning('Cp = %.4f exceeds Betz limit. Capping at 0.593.', Cp);
-        Cp = 0.593;
-        Power = Cp * 0.5 * rho * V_wind^3 * A_rotor;
-    end
+    % REMOVED CAPPING to allow optimization to find true maximum
+    % if Cp > 0.593
+    %     warning('Cp = %.4f exceeds Betz limit at pitch=%.1f deg, TSR=%.2f', ...
+    %         Cp, pitch, omega*R/V_wind);
+    %     Cp = 0.593;
+    %     Power = Cp * 0.5 * rho * V_wind^3 * A_rotor;
+    % end
     if Cp < 0
         Cp = 0;
         Power = 0;
