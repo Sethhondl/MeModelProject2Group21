@@ -177,8 +177,8 @@ fprintf('DELIVERABLE 2: PITCH OPTIMIZATION\n');
 fprintf('========================================\n');
 
 % Operating conditions (from Canvas)
-V2 = 9.6;                    % Wind speed [m/s]
-TSR2 = 7.85;                 % Tip speed ratio [-]
+V2 = 7.2;                    % Wind speed [m/s]
+TSR2 = 7.68;                 % Tip speed ratio [-]
 omega2 = TSR2 * V2 / R;      % Angular velocity [rad/s]
 rpm2 = omega2 * 60/(2*pi);   % Convert to rpm
 
@@ -193,11 +193,12 @@ fprintf('  Rotor speed: %.2f rpm (%.3f rad/s)\n\n', rpm2, omega2);
 % where the turbine adjusts blade pitch to maintain optimal angle of attack
 pitch_range = linspace(-5, 15, 41);  % -5° to +15° in 0.5° increments
 Cp2_sweep = zeros(size(pitch_range));
+Ct2_sweep = zeros(size(pitch_range));  % Also collect Ct for dual y-axis plot
 Power2_sweep = zeros(size(pitch_range));
 
 fprintf('Running pitch sweep (%d points)...\n', length(pitch_range));
 for i = 1:length(pitch_range)
-    [Cp2_sweep(i), ~, Power2_sweep(i), ~, ~] = BEM_solve(V2, omega2, pitch_range(i));
+    [Cp2_sweep(i), Ct2_sweep(i), Power2_sweep(i), ~, ~] = BEM_solve(V2, omega2, pitch_range(i));
     if mod(i, 10) == 0
         fprintf('  Progress: %d/%d\n', i, length(pitch_range));
     end
@@ -216,8 +217,8 @@ fprintf('Done.\n\n');
 
 % Store results
 results.deliv2 = struct('pitch_range', pitch_range, 'Cp_sweep', Cp2_sweep, ...
-    'Power_sweep', Power2_sweep, 'pitch_opt', pitch2_opt, 'Cp_max', Cp2_max, ...
-    'Power_max', Power2_max, 'V', V2, 'TSR', TSR2);
+    'Ct_sweep', Ct2_sweep, 'Power_sweep', Power2_sweep, 'pitch_opt', pitch2_opt, ...
+    'Cp_max', Cp2_max, 'Power_max', Power2_max, 'V', V2, 'TSR', TSR2);
 
 %% ============================================================================
 %% SECTION 6: DELIVERABLE 3 - 2D OPTIMIZATION
@@ -228,7 +229,7 @@ fprintf('DELIVERABLE 3: 2D OPTIMIZATION\n');
 fprintf('========================================\n');
 
 % Operating conditions (from Canvas)
-V3 = 8.4;                    % Wind speed [m/s]
+V3 = 5.6;                    % Wind speed [m/s]
 
 fprintf('Operating conditions:\n');
 fprintf('  Wind speed: %.1f m/s\n\n', V3);
@@ -236,33 +237,43 @@ fprintf('  Wind speed: %.1f m/s\n\n', V3);
 % Define 2D search space for global optimization
 % This explores the full operating envelope to find the absolute best
 % combination of pitch angle and tip speed ratio for maximum power extraction
-pitch_range3 = linspace(-5, 15, 21);     % Pitch angles [deg]
-TSR_range3 = linspace(4, 12, 17);        % Tip speed ratios [-]
+% Bounds match reference implementation for consistency
+pitch_range3 = -15:1:15;                 % Pitch angles [deg]: 31 values
+TSR_range3 = 3:1:10;                     % Tip speed ratios [-]: 8 values
 
-Cp3_map = zeros(length(TSR_range3), length(pitch_range3));
-Power3_map = zeros(length(TSR_range3), length(pitch_range3));
+% Matrix dimensions: rows=pitch, columns=lambda (matches reference convention)
+n_lambda = length(TSR_range3);
+n_pitch = length(pitch_range3);
+Cp3_map = zeros(n_pitch, n_lambda);
+Power3_map = zeros(n_pitch, n_lambda);
 
-fprintf('Running 2D optimization (%d x %d = %d evaluations)...\n', ...
-    length(TSR_range3), length(pitch_range3), ...
-    length(TSR_range3)*length(pitch_range3));
+fprintf('Running 2D optimization (%d lambda x %d pitch = %d evaluations)...\n', ...
+    n_lambda, n_pitch, n_lambda * n_pitch);
 
-for i = 1:length(TSR_range3)
-    omega3_i = TSR_range3(i) * V3 / R;
-    for j = 1:length(pitch_range3)
-        [Cp3_map(i,j), ~, Power3_map(i,j), ~, ~] = ...
-            BEM_solve(V3, omega3_i, pitch_range3(j));
+% Outer loop: lambda (TSR), Inner loop: pitch
+% This matches reference implementation structure
+for j = 1:n_lambda
+    lambda = TSR_range3(j);
+    omega3_j = lambda * V3 / R;
+
+    for k = 1:n_pitch
+        pitch_angle = pitch_range3(k);
+        [Cp3_map(k,j), ~, Power3_map(k,j), ~, ~] = ...
+            BEM_solve(V3, omega3_j, pitch_angle);
     end
-    if mod(i, 5) == 0
-        fprintf('  Progress: TSR %.1f/%d\n', TSR_range3(i), length(TSR_range3));
+
+    if mod(j, 2) == 0
+        fprintf('  Progress: Lambda %.1f (step %d/%d)\n', lambda, j, n_lambda);
     end
 end
 
 % Find global optimum
+% Note: Matrix is (n_pitch × n_lambda), so ind2sub returns [pitch_idx, lambda_idx]
 [Cp3_max, idx_max] = max(Cp3_map(:));
-[idx_TSR, idx_pitch] = ind2sub(size(Cp3_map), idx_max);
-TSR3_opt = TSR_range3(idx_TSR);
-pitch3_opt = pitch_range3(idx_pitch);
-Power3_max = Power3_map(idx_TSR, idx_pitch);
+[optimal_pitch_idx, optimal_lambda_idx] = ind2sub(size(Cp3_map), idx_max);
+pitch3_opt = pitch_range3(optimal_pitch_idx);
+TSR3_opt = TSR_range3(optimal_lambda_idx);
+Power3_max = Power3_map(optimal_pitch_idx, optimal_lambda_idx);
 
 fprintf('\nResults:\n');
 fprintf('  Optimal TSR: %.2f\n', TSR3_opt);
@@ -285,7 +296,7 @@ fprintf('DELIVERABLE 4: POWER LIMITING\n');
 fprintf('========================================\n');
 
 % Operating conditions (from Canvas)
-V4 = 21.0;                   % Wind speed [m/s]
+V4 = 18.0;                   % Wind speed [m/s]
 rpm4_max = 15.5;             % Maximum rotor speed [rpm]
 omega4 = rpm4_max * 2*pi/60; % Convert to rad/s
 
@@ -569,36 +580,67 @@ if ~exist(figures_dir, 'dir')
     mkdir(figures_dir);
 end
 
-% Figure 1: Deliverable 2 - Pitch sweep
-figure('Position', [100, 100, 800, 600]);
-plot(pitch_range, Cp2_sweep, 'b-', 'LineWidth', 2);
+% Figure 1: Deliverable 2 - Pitch sweep (ENHANCED: Dual y-axis showing Cp and Ct)
+figure('Position', [100, 100, 900, 600]);
+yyaxis left
+plot(pitch_range, Cp2_sweep, 'b-', 'LineWidth', 2.5);
 hold on;
-plot(pitch2_opt, Cp2_max, 'ro', 'MarkerSize', 10, 'MarkerFaceColor', 'r');
-grid on;
-xlabel('Pitch Angle [deg]');
-ylabel('Power Coefficient C_p [-]');
-title(sprintf('Deliverable 2: Pitch Optimization (V=%.1f m/s, \\lambda=%.2f)', V2, TSR2));
-legend('C_p vs pitch', sprintf('Optimum: \\beta=%.2f°, C_p=%.4f', pitch2_opt, Cp2_max), ...
-    'Location', 'best');
-print(gcf, fullfile(figures_dir, 'deliverable_2_pitch_sweep.png'), '-dpng', '-r300');
-fprintf('  Saved: deliverable_2_pitch_sweep.png\n');
+plot(pitch2_opt, Cp2_max, 'bo', 'MarkerSize', 10, 'MarkerFaceColor', 'b');
+ylabel('Power Coefficient C_p [-]', 'FontSize', 12);
+ylim([0, max(Cp2_sweep)*1.1]);
+set(gca, 'YColor', 'b');
 
-% Figure 2: Deliverable 3 - 2D optimization (contour)
-figure('Position', [100, 100, 900, 700]);
-[C, h] = contourf(pitch_range3, TSR_range3, Cp3_map, 20);
+yyaxis right
+plot(pitch_range, Ct2_sweep, 'r-', 'LineWidth', 2.5);
+Ct2_opt = Ct2_sweep(idx_max);
+plot(pitch2_opt, Ct2_opt, 'ro', 'MarkerSize', 10, 'MarkerFaceColor', 'r');
+ylabel('Thrust Coefficient C_t [-]', 'FontSize', 12);
+ylim([0, max(Ct2_sweep)*1.1]);
+set(gca, 'YColor', 'r');
+
+grid on;
+xlabel('Pitch Angle [deg]', 'FontSize', 12);
+title(sprintf('Deliverable 2: Pitch Optimization (V=%.1f m/s, \\lambda=%.2f)', V2, TSR2), ...
+    'FontSize', 14, 'FontWeight', 'bold');
+legend({'C_p', sprintf('Optimum: \\beta=%.2f°', pitch2_opt), 'C_t', 'C_t at optimum'}, ...
+    'Location', 'best');
+print(gcf, fullfile(figures_dir, 'advanced_BEM_deliverable_2_pitch_sweep.png'), '-dpng', '-r300');
+fprintf('  Saved: advanced_BEM_deliverable_2_pitch_sweep.png (dual y-axis)\n');
+
+% Figure 2: Deliverable 3 - 2D optimization (3D surface)
+figure('Position', [100, 100, 1000, 800]);
+
+% Create meshgrid for surface plot
+[PITCH_GRID, TSR_GRID] = meshgrid(pitch_range3, TSR_range3);
+
+% Plot 3D surface
+% Note: Cp3_map is (n_pitch × n_lambda), transpose for plotting
+surf(PITCH_GRID, TSR_GRID, Cp3_map', 'EdgeColor', 'none', 'FaceAlpha', 0.9);
 hold on;
-plot(pitch3_opt, TSR3_opt, 'r*', 'MarkerSize', 15, 'LineWidth', 2);
+
+% Mark the optimal point
+plot3(pitch3_opt, TSR3_opt, Cp3_max, 'r*', 'MarkerSize', 20, 'LineWidth', 3);
+
+% Add Betz limit plane
+betz_limit = 0.593;
+[X_betz, Y_betz] = meshgrid(pitch_range3, TSR_range3);
+Z_betz = betz_limit * ones(size(X_betz));
+surf(X_betz, Y_betz, Z_betz, 'FaceColor', 'red', 'FaceAlpha', 0.2, 'EdgeColor', 'none');
+
+% Formatting
 colorbar;
 colormap(jet);
-xlabel('Pitch Angle [deg]');
-ylabel('Tip Speed Ratio \lambda [-]');
-title(sprintf('Deliverable 3: 2D Optimization (V=%.1f m/s)', V3));
-text(pitch3_opt+0.5, TSR3_opt+0.3, ...
-    sprintf('Optimum:\n\\beta=%.2f°\n\\lambda=%.2f\nC_p=%.4f', ...
-    pitch3_opt, TSR3_opt, Cp3_max), ...
-    'BackgroundColor', 'white', 'EdgeColor', 'black');
-print(gcf, fullfile(figures_dir, 'deliverable_3_2D_optimization.png'), '-dpng', '-r300');
-fprintf('  Saved: deliverable_3_2D_optimization.png\n');
+xlabel('Pitch Angle [deg]', 'FontSize', 12);
+ylabel('Tip Speed Ratio \lambda [-]', 'FontSize', 12);
+zlabel('Power Coefficient C_p [-]', 'FontSize', 12);
+title(sprintf('Deliverable 3: 2D Optimization (V=%.1f m/s)', V3), 'FontSize', 14);
+grid on;
+view(45, 30);  % 3D viewing angle
+legend('C_p Surface', sprintf('Optimum: \\beta=%.2f°, \\lambda=%.2f, C_p=%.4f', ...
+    pitch3_opt, TSR3_opt, Cp3_max), 'Betz Limit (0.593)', 'Location', 'best');
+
+print(gcf, fullfile(figures_dir, 'advanced_BEM_deliverable_3_2D_optimization.png'), '-dpng', '-r300');
+fprintf('  Saved: advanced_BEM_deliverable_3_2D_optimization.png\n');
 
 % Figure 3: Deliverable 4 - Power limiting
 figure('Position', [100, 100, 800, 600]);
@@ -613,8 +655,8 @@ ylabel('Power [MW]');
 title(sprintf('Deliverable 4: Power Limiting (V=%.1f m/s)', V4));
 legend('Power vs pitch', sprintf('Rated power (%.1f MW)', rated_power/1e6), ...
     sprintf('Limiting pitch: \\beta=%.2f°', pitch4_limit), 'Location', 'best');
-print(gcf, fullfile(figures_dir, 'deliverable_4_power_limiting.png'), '-dpng', '-r300');
-fprintf('  Saved: deliverable_4_power_limiting.png\n');
+print(gcf, fullfile(figures_dir, 'advanced_BEM_deliverable_4_power_limiting.png'), '-dpng', '-r300');
+fprintf('  Saved: advanced_BEM_deliverable_4_power_limiting.png\n');
 
 % Figure 4: Deliverable 5 - COMPREHENSIVE Tower Structural Analysis
 % Rubric requires: distributed load, shear force, bending moment, angle, deflection
@@ -713,10 +755,58 @@ legend('\sigma_{max}', '\sigma_{yield}', sprintf('Critical: %.1f MPa', sigma_cri
     'Location', 'best');
 
 sgtitle('Deliverable 5: Tower Structural Analysis (All Required Plots)', 'FontSize', 14, 'FontWeight', 'bold');
-print(gcf, fullfile(figures_dir, 'deliverable_5_tower_analysis_complete.png'), '-dpng', '-r300');
-fprintf('  Saved: deliverable_5_tower_analysis_complete.png\n');
+print(gcf, fullfile(figures_dir, 'advanced_BEM_deliverable_5_tower_analysis_complete.png'), '-dpng', '-r300');
+fprintf('  Saved: advanced_BEM_deliverable_5_tower_analysis_complete.png\n');
 
-fprintf('Done.\n\n');
+% ENHANCED VISUALIZATIONS: Additional separate figures for better clarity
+
+% Figure 5: Mohr's Circle for Tower Stress Analysis
+% For tower bending, we have uniaxial stress state: σ_x = bending stress, σ_y = 0, τ_xy = 0
+fprintf('  Generating Mohr''s Circle visualization...\n');
+plotMohrCircle(sigma_critical, 0, 0, 'High Wind Tower Bending', ...
+    fullfile(figures_dir, 'advanced_BEM_deliverable_5_mohrs_circle.png'));
+fprintf('  Saved: advanced_BEM_deliverable_5_mohrs_circle.png\n');
+
+% Figure 6: Goodman Diagram for Fatigue Assessment
+fprintf('  Generating Goodman Diagram...\n');
+plotGoodmanDiagram(stress_mean, stress_amplitude_corrected, S_n, sigma_ult, sigma_yield, ...
+    fullfile(figures_dir, 'advanced_BEM_deliverable_5_goodman_diagram.png'));
+fprintf('  Saved: advanced_BEM_deliverable_5_goodman_diagram.png\n');
+
+% Figure 7: Separate Tower Stress Profile (for detailed view)
+figure('Position', [100, 100, 800, 700]);
+plot(sigma_max/1e6, z_tower, 'b-', 'LineWidth', 2.5);
+hold on;
+plot([sigma_yield/1e6, sigma_yield/1e6], [0, max(z_tower)], 'r--', 'LineWidth', 2, ...
+    'DisplayName', 'Yield Strength');
+plot(sigma_critical/1e6, z_critical, 'ro', 'MarkerSize', 12, 'MarkerFaceColor', 'r', ...
+    'DisplayName', sprintf('Critical: %.1f MPa @ z=%.1fm', sigma_critical/1e6, z_critical));
+grid on;
+xlabel('Bending Stress [MPa]', 'FontSize', 12);
+ylabel('Height Above Ground [m]', 'FontSize', 12);
+title(sprintf('Tower Stress Profile (FS = %.2f)', SF_critical), 'FontSize', 14, 'FontWeight', 'bold');
+legend('Location', 'best');
+xlim([0, max(sigma_max/1e6)*1.1]);
+print(gcf, fullfile(figures_dir, 'advanced_BEM_deliverable_5_tower_stress.png'), '-dpng', '-r300');
+fprintf('  Saved: advanced_BEM_deliverable_5_tower_stress.png\n');
+
+% Figure 8: Separate Tower Deflection Profile (for detailed view)
+figure('Position', [100, 100, 800, 700]);
+plot(deflection, z_tower, 'b-', 'LineWidth', 2.5);
+hold on;
+plot(max(deflection), z_tower(end), 'ro', 'MarkerSize', 12, 'MarkerFaceColor', 'r', ...
+    'DisplayName', sprintf('Max: %.3f m', max(deflection)));
+grid on;
+xlabel('Lateral Deflection [m]', 'FontSize', 12);
+ylabel('Height Above Ground [m]', 'FontSize', 12);
+title(sprintf('Tower Deflection Profile (Max = %.3f m)', max(deflection)), ...
+    'FontSize', 14, 'FontWeight', 'bold');
+legend('Location', 'best');
+xlim([0, max(deflection)*1.1]);
+print(gcf, fullfile(figures_dir, 'advanced_BEM_deliverable_5_tower_deflection.png'), '-dpng', '-r300');
+fprintf('  Saved: advanced_BEM_deliverable_5_tower_deflection.png\n');
+
+fprintf('Done. Generated 8 total figures.\n\n');
 
 %% ============================================================================
 %% FINAL SUMMARY
@@ -1079,4 +1169,196 @@ function deflection = calculate_deflection(z, M, D, t, E)
         dz = z(i) - z(i-1);
         deflection(i) = deflection(i-1) + (slope(i-1) + slope(i))/2 * dz;
     end
+end
+
+%%
+% =========================================================================
+% FUNCTION: plotMohrCircle
+% =========================================================================
+% PURPOSE:
+%   Create Mohr's circle visualization for a 2D stress state showing
+%   principal stresses, maximum shear stress, and the stress transformation.
+%
+% INPUTS:
+%   sigma_x     - Normal stress in x-direction [Pa]
+%   sigma_y     - Normal stress in y-direction [Pa]
+%   tau_xy      - Shear stress [Pa]
+%   load_case   - String describing the load case (for title)
+%   filename    - Full path for saving the figure
+%
+% OUTPUTS:
+%   (None - generates and saves figure)
+%
+% THEORY:
+%   Mohr's circle is a graphical representation of stress transformation.
+%   For 2D stress state (σ_x, σ_y, τ_xy), the principal stresses are:
+%      σ_1, σ_2 = (σ_x + σ_y)/2 ± sqrt(((σ_x - σ_y)/2)^2 + τ_xy^2)
+%   Maximum shear stress:
+%      τ_max = (σ_1 - σ_2)/2
+%
+% NOTES:
+%   - Assumes plane stress condition (σ_z = 0)
+%   - Positive shear stress convention: right face up, left face down
+% =========================================================================
+function plotMohrCircle(sigma_x, sigma_y, tau_xy, load_case, filename)
+    % Calculate principal stresses
+    sigma_avg = (sigma_x + sigma_y) / 2;
+    radius = sqrt(((sigma_x - sigma_y)/2)^2 + tau_xy^2);
+    sigma_1 = sigma_avg + radius;  % Maximum principal stress
+    sigma_2 = sigma_avg - radius;  % Minimum principal stress
+    tau_max = radius;              % Maximum shear stress
+
+    % Create figure
+    figure('Position', [100, 100, 800, 700]);
+
+    % Draw Mohr's circle
+    theta = linspace(0, 2*pi, 100);
+    circle_x = sigma_avg + radius * cos(theta);
+    circle_y = radius * sin(theta);
+    plot(circle_x, circle_y, 'b-', 'LineWidth', 2);
+    hold on;
+    grid on;
+    axis equal;
+
+    % Plot principal stresses
+    plot(sigma_1, 0, 'ro', 'MarkerSize', 12, 'MarkerFaceColor', 'r', 'DisplayName', '\sigma_1 (max)');
+    plot(sigma_2, 0, 'bo', 'MarkerSize', 12, 'MarkerFaceColor', 'b', 'DisplayName', '\sigma_2 (min)');
+
+    % Plot center
+    plot(sigma_avg, 0, 'k+', 'MarkerSize', 15, 'LineWidth', 2, 'DisplayName', 'Center');
+
+    % Plot original stress state
+    plot(sigma_x, tau_xy, 'gs', 'MarkerSize', 12, 'MarkerFaceColor', 'g', 'DisplayName', '(\sigma_x, \tau_{xy})');
+    plot(sigma_y, -tau_xy, 'ms', 'MarkerSize', 12, 'MarkerFaceColor', 'm', 'DisplayName', '(\sigma_y, -\tau_{xy})');
+
+    % Plot maximum shear stress
+    plot(sigma_avg, tau_max, 'kd', 'MarkerSize', 10, 'MarkerFaceColor', 'k', 'DisplayName', '\tau_{max}');
+    plot(sigma_avg, -tau_max, 'kd', 'MarkerSize', 10, 'MarkerFaceColor', 'k', 'HandleVisibility', 'off');
+
+    % Draw axes
+    xlim_range = [min([sigma_2, sigma_x, sigma_y])-abs(tau_max), ...
+                  max([sigma_1, sigma_x, sigma_y])+abs(tau_max)];
+    ylim_range = [-tau_max*1.5, tau_max*1.5];
+    xlim(xlim_range);
+    ylim(ylim_range);
+    plot(xlim_range, [0 0], 'k--', 'LineWidth', 0.5, 'HandleVisibility', 'off');
+    plot([0 0], ylim_range, 'k--', 'LineWidth', 0.5, 'HandleVisibility', 'off');
+
+    % Labels and title
+    xlabel('\sigma (Normal Stress) [MPa]', 'FontSize', 12);
+    ylabel('\tau (Shear Stress) [MPa]', 'FontSize', 12);
+    title(sprintf('Mohr''s Circle - %s', load_case), 'FontSize', 14, 'FontWeight', 'bold');
+    legend('Location', 'best');
+
+    % Add text annotations
+    text(sigma_1, -tau_max*0.3, sprintf('\\sigma_1 = %.1f MPa', sigma_1/1e6), ...
+        'HorizontalAlignment', 'center', 'FontSize', 10, 'Color', 'r');
+    text(sigma_2, -tau_max*0.3, sprintf('\\sigma_2 = %.1f MPa', sigma_2/1e6), ...
+        'HorizontalAlignment', 'center', 'FontSize', 10, 'Color', 'b');
+    text(sigma_avg+tau_max*0.3, tau_max, sprintf('\\tau_{max} = %.1f MPa', tau_max/1e6), ...
+        'FontSize', 10, 'Color', 'k');
+
+    % Save figure
+    print(gcf, filename, '-dpng', '-r300');
+end
+
+%%
+% =========================================================================
+% FUNCTION: plotGoodmanDiagram
+% =========================================================================
+% PURPOSE:
+%   Create Modified Goodman diagram for fatigue analysis showing the
+%   relationship between mean stress and alternating stress with failure
+%   criteria and safety factor assessment.
+%
+% INPUTS:
+%   sigma_mean  - Mean stress [Pa]
+%   sigma_alt   - Alternating stress amplitude [Pa]
+%   S_e         - Endurance limit [Pa]
+%   S_ut        - Ultimate tensile strength [Pa]
+%   filename    - Full path for saving the figure
+%
+% OUTPUTS:
+%   (None - generates and saves figure)
+%
+% THEORY:
+%   Modified Goodman relation for infinite life:
+%      σ_a/S_e + σ_m/S_ut ≤ 1
+%
+%   Safety factor:
+%      FS = 1 / (σ_a/S_e + σ_m/S_ut)
+%
+% NOTES:
+%   - Conservative approach for fatigue design
+%   - Assumes fully-reversed loading for endurance limit
+%   - Yield line also shown for comparison
+% =========================================================================
+function plotGoodmanDiagram(sigma_mean, sigma_alt, S_e, S_ut, S_y, filename)
+    % Create figure
+    figure('Position', [100, 100, 900, 700]);
+
+    % Define Goodman line
+    sigma_m_goodman = linspace(0, S_ut, 100);
+    sigma_a_goodman = S_e * (1 - sigma_m_goodman / S_ut);
+
+    % Define yield line (Soderberg - more conservative)
+    sigma_a_soderberg = S_e * (1 - sigma_m_goodman / S_y);
+    sigma_a_soderberg(sigma_a_soderberg < 0) = 0;
+
+    % Plot failure criteria
+    plot(sigma_m_goodman/1e6, sigma_a_goodman/1e6, 'r-', 'LineWidth', 2.5, 'DisplayName', 'Goodman Line (Failure)');
+    hold on;
+    grid on;
+    plot(sigma_m_goodman/1e6, sigma_a_soderberg/1e6, 'b--', 'LineWidth', 2, 'DisplayName', 'Soderberg Line (Yield)');
+
+    % Plot endurance limit line
+    plot([0, S_ut/1e6], [S_e/1e6, S_e/1e6], 'g--', 'LineWidth', 1.5, 'DisplayName', 'Endurance Limit');
+
+    % Plot ultimate strength line
+    plot([S_ut/1e6, S_ut/1e6], [0, S_e/1e6], 'k--', 'LineWidth', 1.5, 'DisplayName', 'Ultimate Strength');
+
+    % Plot operating point
+    plot(sigma_mean/1e6, sigma_alt/1e6, 'mo', 'MarkerSize', 15, 'MarkerFaceColor', 'm', ...
+        'LineWidth', 2, 'DisplayName', 'Operating Point');
+
+    % Calculate safety factor
+    FS_goodman = 1 / (sigma_alt/S_e + sigma_mean/S_ut);
+
+    % Add annotations
+    text(sigma_mean/1e6, sigma_alt/1e6 + S_e/1e6*0.1, ...
+        sprintf('FS = %.2f', FS_goodman), ...
+        'HorizontalAlignment', 'center', 'FontSize', 12, 'FontWeight', 'bold', 'Color', 'm');
+
+    % Labels and title
+    xlabel('Mean Stress, \sigma_m [MPa]', 'FontSize', 12);
+    ylabel('Alternating Stress, \sigma_a [MPa]', 'FontSize', 12);
+    title('Modified Goodman Diagram - Fatigue Analysis', 'FontSize', 14, 'FontWeight', 'bold');
+    legend('Location', 'northeast');
+
+    % Formatting
+    xlim([0, S_ut/1e6*1.1]);
+    ylim([0, S_e/1e6*1.3]);
+
+    % Add safety zone shading
+    safe_zone_x = [sigma_m_goodman/1e6, fliplr(sigma_m_goodman/1e6)];
+    safe_zone_y = [zeros(size(sigma_a_goodman)), fliplr(sigma_a_goodman/1e6)];
+    fill(safe_zone_x, safe_zone_y, 'g', 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off');
+
+    % Add text annotation for safety assessment
+    if FS_goodman > 2
+        assessment = sprintf('EXCELLENT: FS > 2');
+        color_assessment = 'g';
+    elseif FS_goodman > 1
+        assessment = sprintf('ADEQUATE: FS > 1');
+        color_assessment = [0.9 0.6 0];  % Orange
+    else
+        assessment = sprintf('UNSAFE: FS < 1');
+        color_assessment = 'r';
+    end
+    text(S_ut/1e6*0.5, S_e/1e6*1.15, assessment, ...
+        'FontSize', 14, 'FontWeight', 'bold', 'Color', color_assessment, ...
+        'HorizontalAlignment', 'center', 'BackgroundColor', 'w', 'EdgeColor', color_assessment);
+
+    % Save figure
+    print(gcf, filename, '-dpng', '-r300');
 end
