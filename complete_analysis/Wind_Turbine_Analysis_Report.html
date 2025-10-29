@@ -533,11 +533,20 @@ Pitch control mitigates generator overload through blade feathering. β = 9.01°
         <td>Design criterion for steel</td>
     </tr>
     <tr>
-        <td>Fatigue safety factor</td>
+        <td>Fatigue safety factor (S-N curve)</td>
         <td><strong>FS = 4.53</strong></td>
         <td>✓ Good (> 2 required for infinite life)</td>
     </tr>
+    <tr>
+        <td>Goodman safety factor</td>
+        <td>FS = 2.58</td>
+        <td>Proximity to failure envelope (alternate metric)</td>
+    </tr>
 </table>
+
+<p style="margin-top: 0.5em; font-size: 0.95em; color: #444;">
+<strong>Note:</strong> Two safety factors are reported: (1) S-N curve FS = 4.53 based on infinite life criterion (N<sub>failure</sub>/10<sup>6</sup>), and (2) Goodman FS = 2.58 from classical Goodman relation (1/(σ<sub>alt</sub>/S<sub>e</sub> + σ<sub>mean</sub>/S<sub>ut</sub>)). Both indicate adequate safety, with different interpretations: S-N FS measures cycle life margin, while Goodman FS measures proximity to the combined stress failure envelope.
+</p>
 
 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1em; margin: 1em 0;">
     <div style="flex: 1; display: flex; flex-direction: column; text-align: center;">
@@ -553,7 +562,7 @@ Pitch control mitigates generator overload through blade feathering. β = 9.01°
             <img src="figures/advanced_BEM_deliverable_5_goodman_diagram.png" style="max-width: 100%; max-height: 100%; width: auto; height: auto;" alt="Goodman diagram">
         </div>
         <div class="figure-caption" style="margin-top: 0.5em;">
-            <strong>Figure 6.</strong> Goodman diagram: σ<sub>mean</sub> = 3.9 MPa, σ<sub>alt</sub> = 69.4 MPa. Full stress reversal (+50.1 MPa ↔ -42.4 MPa). FS<sub>fatigue</sub> = 4.53.
+            <strong>Figure 6.</strong> Goodman diagram: σ<sub>mean</sub> = 3.9 MPa, σ<sub>alt</sub> = 69.4 MPa. Full stress reversal (+50.1 MPa ↔ -42.4 MPa). Goodman FS = 2.58 (proximity to failure envelope). S-N curve infinite life FS = 4.53.
         </div>
     </div>
 </div>
