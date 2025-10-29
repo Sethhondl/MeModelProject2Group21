@@ -127,9 +127,86 @@
                 page-break-after: always;
             }
         }
+
+        /* Cover page styles */
+        .cover-page {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+            page-break-after: always;
+        }
+        .cover-title {
+            font-size: 24pt;
+            font-weight: bold;
+            margin: 1em 0;
+            line-height: 1.4;
+            color: #1a1a1a;
+        }
+        .cover-subtitle {
+            font-size: 16pt;
+            margin: 0.5em 0;
+            color: #444;
+        }
+        .cover-info {
+            font-size: 13pt;
+            margin: 2em 0;
+            line-height: 1.8;
+        }
+        .cover-logo {
+            font-size: 18pt;
+            font-weight: bold;
+            margin: 1em 0;
+            color: #7a0019;
+        }
+        .cover-separator {
+            width: 60%;
+            height: 2px;
+            background: #333;
+            margin: 1.5em auto;
+        }
     </style>
 </head>
 <body>
+
+<!-- COVER PAGE -->
+<div class="cover-page">
+    <div class="cover-logo">UNIVERSITY OF MINNESOTA</div>
+    <div style="font-size: 14pt; margin-bottom: 3em;">Department of Mechanical Engineering</div>
+
+    <div class="cover-title">
+        Aerodynamic Performance and<br>
+        Structural Integrity Analysis of the<br>
+        Clipper Liberty C96 Wind Turbine
+    </div>
+
+    <div class="cover-subtitle">
+        EOLOS Wind Energy Research Station<br>
+        Rosemount, Minnesota
+    </div>
+
+    <div class="cover-separator"></div>
+
+    <div class="cover-info">
+        <strong>ME 4053 – Advanced Mechanical Engineering Modeling</strong><br>
+        Fall 2025<br>
+        <br>
+        <strong>Project 2: Wind Turbine Analysis</strong><br>
+        <br>
+        October 29, 2025
+    </div>
+
+    <div style="margin-top: 3em; font-size: 11pt; color: #666;">
+        <em>Turbine Specifications:</em><br>
+        2.5 MW Clipper Liberty C96<br>
+        96 m Rotor Diameter | 80 m Hub Height<br>
+        Three-Bladed Upwind Configuration
+    </div>
+</div>
+
+<!-- END COVER PAGE -->
 
 <h1>Aerodynamic Performance and Structural Integrity Analysis<br>of the Clipper Liberty C96 Wind Turbine<br>at the University of Minnesota EOLOS Field Station</h1>
 
@@ -141,7 +218,7 @@
     <br>
     <em>Analysis Subject:</em> Clipper Liberty C96 Wind Turbine<br>
     <em>Installation Location:</em> EOLOS Wind Energy Research Station, Rosemount, Minnesota<br>
-    <em>Report Date:</em> October 28, 2025
+    <em>Report Date:</em> October 29, 2025
 </div>
 
 <div class="abstract">
