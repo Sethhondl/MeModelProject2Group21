@@ -352,10 +352,13 @@ fprintf('  Rotor thrust: %.2f kN\n', F_rotor/1e3);
 fprintf('  RNA mass: %.0f kg\n', m_RNA);
 fprintf('  Wind speed at hub: %.1f m/s\n\n', V4);
 
-% Calculate tower drag at each station
-fprintf('Calculating tower drag forces...\n');
+% Calculate tower drag at TWO wind angles for fatigue analysis
+% - Wind angle 0°: Wind perpendicular to tower (maximum drag/tension)
+% - Wind angle 150°: Wind at 150° from front (creates opposite bending)
+fprintf('Calculating tower drag forces at two wind angles...\n');
 n_tower = length(z_tower);
-F_drag_tower = zeros(n_tower-1, 1);  % Drag force per segment
+F_drag_tower_0deg = zeros(n_tower-1, 1);    % Drag at 0° wind angle
+F_drag_tower_150deg = zeros(n_tower-1, 1);  % Drag at 150° wind angle
 
 for i = 1:n_tower-1
     % Segment properties
@@ -372,35 +375,77 @@ for i = 1:n_tower-1
     % Drag coefficient (inline function at end of file)
     CD = cylinderCD(Re);
 
-    % Drag force for this segment
-    F_drag_tower(i) = 0.5 * rho * V_at_z^2 * CD * D_mid * dz;
+    % Drag force at 0° wind angle (full perpendicular component)
+    F_drag_tower_0deg(i) = 0.5 * rho * V_at_z^2 * CD * D_mid * dz;
+
+    % Drag force at 150° wind angle
+    % cos(150°) = -0.866 → opposite direction, reduced magnitude
+    wind_factor_150 = cosd(150);  % = -0.866
+    V_eff_150 = V_at_z * abs(wind_factor_150);  % Effective wind speed
+    F_drag_tower_150deg(i) = 0.5 * rho * V_eff_150^2 * CD * D_mid * dz * sign(wind_factor_150);
 end
 
-F_drag_total = sum(F_drag_tower);
-fprintf('  Total tower drag: %.2f kN\n', F_drag_total/1e3);
+F_drag_total_0deg = sum(F_drag_tower_0deg);
+F_drag_total_150deg = sum(F_drag_tower_150deg);
+fprintf('  Tower drag at 0 deg: %.2f kN (maximum)\n', F_drag_total_0deg/1e3);
+fprintf('  Tower drag at 150 deg: %.2f kN (opposite direction)\n', F_drag_total_150deg/1e3);
 
 % Calculate bending moment, stress, and deflection at each station
-fprintf('Calculating stress and deflection...\n');
-M_bend = zeros(n_tower, 1);      % Bending moment
-sigma_max = zeros(n_tower, 1);   % Maximum bending stress
-deflection = zeros(n_tower, 1);  % Lateral deflection
-SF = zeros(n_tower, 1);          % Safety factor
+% Compute for BOTH wind angles to determine stress range for fatigue
+fprintf('Calculating stress and deflection for both wind angles...\n');
+M_bend_0deg = zeros(n_tower, 1);     % Bending moment at 0° wind
+M_bend_150deg = zeros(n_tower, 1);   % Bending moment at 150° wind
+M_bend = zeros(n_tower, 1);          % Mean bending moment (for deflection)
+sigma_max_0deg = zeros(n_tower, 1);  % Stress at 0° wind
+sigma_max_150deg = zeros(n_tower, 1);% Stress at 150° wind
+sigma_max = zeros(n_tower, 1);       % Maximum stress (worst case)
+deflection = zeros(n_tower, 1);      % Lateral deflection
+SF = zeros(n_tower, 1);              % Safety factor
 
-% Bending moment calculation (from top to bottom)
-M_bend(end) = F_rotor * 0;  % At top (hub), moment from rotor thrust
+% Calculate rotor thrust components for both wind angles
+% Nacelle yaws to face wind, so rotor thrust direction rotates with wind
+wind_factor_0 = cosd(0);      % cos(0°) = 1.0
+wind_factor_150 = cosd(150);  % cos(150°) = -0.866
+
+F_rotor_0deg = F_rotor * wind_factor_0;      % Full perpendicular component
+F_rotor_150deg = F_rotor * wind_factor_150;  % Opposite direction, reduced magnitude
+
+% Bending moment calculation for 0° wind angle (from top to bottom)
+M_bend_0deg(end) = F_rotor_0deg * 0;  % At top (hub), moment from rotor thrust
 for i = n_tower-1:-1:1
     dz = z_tower(i+1) - z_tower(i);
 
-    % Add rotor thrust moment arm
-    M_bend(i) = M_bend(i+1) + F_rotor * dz;
+    % Add rotor thrust moment arm (full perpendicular component at 0°)
+    M_bend_0deg(i) = M_bend_0deg(i+1) + F_rotor_0deg * dz;
 
     % Add contribution from tower drag above this point
     for j = i:n_tower-1
         z_mid = (z_tower(j) + z_tower(j+1)) / 2;
         lever_arm = z_mid - z_tower(i);
-        M_bend(i) = M_bend(i) + F_drag_tower(j) * lever_arm;
+        M_bend_0deg(i) = M_bend_0deg(i) + F_drag_tower_0deg(j) * lever_arm;
     end
 end
+
+% Bending moment calculation for 150° wind angle (from top to bottom)
+M_bend_150deg(end) = F_rotor_150deg * 0;  % At top (hub), moment from rotor thrust
+for i = n_tower-1:-1:1
+    dz = z_tower(i+1) - z_tower(i);
+
+    % Add rotor thrust moment arm (rotated with nacelle to 150°)
+    % NOTE: cos(150°) = -0.866, so thrust acts in opposite direction
+    M_bend_150deg(i) = M_bend_150deg(i+1) + F_rotor_150deg * dz;
+
+    % Add contribution from tower drag above this point
+    % NOTE: drag at 150° is also in opposite direction (negative)
+    for j = i:n_tower-1
+        z_mid = (z_tower(j) + z_tower(j+1)) / 2;
+        lever_arm = z_mid - z_tower(i);
+        M_bend_150deg(i) = M_bend_150deg(i) + F_drag_tower_150deg(j) * lever_arm;
+    end
+end
+
+% Mean bending moment (for deflection calculation)
+M_bend = (M_bend_0deg + M_bend_150deg) / 2;
 
 % Stress and safety factor at each station
 for i = 1:n_tower
@@ -410,11 +455,16 @@ for i = 1:n_tower
     I = pi/64 * (D_out^4 - D_in^4);  % Second moment of area
     c = D_out / 2;                    % Distance to outer fiber
 
-    % Bending stress
-    sigma_max(i) = M_bend(i) * c / I;
+    % Bending stress at 0° wind angle (maximum tension)
+    sigma_max_0deg(i) = M_bend_0deg(i) * c / I;
 
-    % Safety factor (fatigue consideration)
-    % Using endurance limit for infinite life
+    % Bending stress at 150° wind angle (compression/opposite)
+    sigma_max_150deg(i) = M_bend_150deg(i) * c / I;
+
+    % Maximum stress (worst case for static analysis)
+    sigma_max(i) = max(abs(sigma_max_0deg(i)), abs(sigma_max_150deg(i)));
+
+    % Safety factor (based on worst-case stress)
     SF(i) = sigma_yield / sigma_max(i);
 end
 
@@ -444,36 +494,41 @@ logC_SN = 12.18;         % S-N curve intercept log10(C) (DNV Class D)
                           % S-N equation: N = 10^(logC - m*log10(σ_a))
                           % where N = cycles to failure, σ_a = stress amplitude
 
-design_life = 20;         % Design lifetime [years]
-capacity_factor = 0.35;   % Turbine operates 35% of time (typical wind farm)
-hours_per_year = 365.25 * 24;
+% Infinite life criterion (high-cycle fatigue)
+n_cycles_infinite_life = 1e6;  % Standard infinite life threshold for steel
 
 fprintf('S-N Curve Parameters:\n');
 fprintf('  Material: ASTM A572 Grade 50 welded connections\n');
 fprintf('  Slope parameter: m = %.1f (DNV Class D)\n', m_SN);
 fprintf('  Intercept: log10(C) = %.2f\n', logC_SN);
-fprintf('  Design life: %d years\n', design_life);
-fprintf('  Capacity factor: %.0f%% (%.0f%% downtime)\n', ...
-    capacity_factor*100, (1-capacity_factor)*100);
+fprintf('  Design criterion: Infinite life (N > %.0e cycles)\n', n_cycles_infinite_life);
 
-% Stress cycle analysis
-% Tower experiences cyclic loading from:
-%   1. Blade passing frequency (3P) - dominant source
-%   2. Wake effects and turbulence
-%   3. Wind gusts
+% Stress cycle analysis based on alternating wind direction
+% Tower experiences cyclic loading from wind angle alternating between:
+%   - Wind angle 0°: Maximum drag/tension (wind perpendicular to tower)
+%   - Wind angle 150°: Reduced drag/opposite bending (wind at 150° from front)
 %
-% Conservative approach: Use 3P blade passing as primary cycle frequency
-% Stress amplitude is a fraction of mean stress
+% Nacelle yaws to face wind, so rotor thrust direction rotates with wind:
+%   - At 0° wind: Rotor thrust perpendicular to tower (full component)
+%   - At 150° wind: Rotor thrust at 150° (cos(150°) = -0.866 factor)
+% Stress alternates between max and min values
 
-rpm_avg = (9.6 + 15.5) / 2;   % Average rotor speed [rpm] (between min and max)
-stress_amplitude_fraction = 0.10;  % Cyclic stress is 10% of mean (conservative)
-                                    % Typical range: 5-20% depending on turbulence
+fprintf('\nFatigue Loading Mechanism:\n');
+fprintf('  Source: Alternating wind angle between 0 deg and 150 deg\n');
+fprintf('  Wind speed: %.1f m/s (Deliverable 4 condition)\n', V4);
+fprintf('  Nacelle yaws to face wind (rotor thrust rotates with wind)\n');
+fprintf('  Rotor thrust at 0 deg: %.2f kN (perpendicular)\n', F_rotor_0deg/1e3);
+fprintf('  Rotor thrust at 150 deg: %.2f kN (cos(150) factor)\n', F_rotor_150deg/1e3);
+fprintf('  Analysis type: Uniaxial fatigue (same plane bending)\n');
 
-% Calculate stress amplitude at critical location
-% Mean stress = sigma_critical (from bending)
-% Amplitude = fraction of mean (from cyclic loading)
-stress_mean = sigma_critical;
-stress_amplitude = stress_amplitude_fraction * stress_mean;
+% Calculate stress amplitude and mean stress from two wind angles
+% At critical location (tower base):
+sigma_0deg_critical = sigma_max_0deg(idx_critical);    % Stress at 0° wind
+sigma_150deg_critical = sigma_max_150deg(idx_critical);  % Stress at 150° wind
+
+% Mean stress and stress amplitude (Goodman fatigue analysis)
+stress_mean = (sigma_0deg_critical + sigma_150deg_critical) / 2;
+stress_amplitude = abs(sigma_0deg_critical - sigma_150deg_critical) / 2;
 
 % Stress concentration factor for welded connection
 Kt = 1.5;  % Typical for butt-welded circular sections with grinding
@@ -483,26 +538,18 @@ Kt = 1.5;  % Typical for butt-welded circular sections with grinding
 stress_amplitude_corrected = Kt * stress_amplitude;
 
 fprintf('\nStress State at Critical Location (z = %.1f m):\n', z_critical);
-fprintf('  Mean stress: %.1f MPa (constant bending)\n', stress_mean/1e6);
-fprintf('  Stress amplitude (raw): %.1f MPa (%.0f%% of mean)\n', ...
-    stress_amplitude/1e6, stress_amplitude_fraction*100);
+fprintf('  Stress at 0 deg wind: %.1f MPa (maximum tension)\n', sigma_0deg_critical/1e6);
+fprintf('  Stress at 150 deg wind: %.1f MPa (compression/opposite)\n', sigma_150deg_critical/1e6);
+fprintf('  Mean stress: %.1f MPa\n', stress_mean/1e6);
+fprintf('  Stress amplitude (raw): %.1f MPa\n', stress_amplitude/1e6);
+fprintf('  Stress range: Delta_sigma = %.1f MPa\n', 2*stress_amplitude/1e6);
 fprintf('  Stress concentration factor: Kt = %.1f (welded joint)\n', Kt);
 fprintf('  Stress amplitude (corrected): %.1f MPa\n', stress_amplitude_corrected/1e6);
 
-% Calculate total stress cycles over design life
-% Primary cycle source: Blade passing frequency (3P loading)
-N_blades_param = 3;
-cycles_per_hour = rpm_avg * 60 * N_blades_param;  % Each blade passing = 1 cycle
-total_operating_hours = design_life * hours_per_year * capacity_factor;
-n_cycles_total = cycles_per_hour * total_operating_hours;
-
-fprintf('\nCycle Counting:\n');
-fprintf('  Average rotor speed: %.1f rpm\n', rpm_avg);
-fprintf('  Blade passing frequency: %.1f rpm × %d blades = %.0f cycles/hour\n', ...
-    rpm_avg, N_blades_param, cycles_per_hour);
-fprintf('  Total operating hours: %.2e hr (%d years × %.0f%% capacity)\n', ...
-    total_operating_hours, design_life, capacity_factor*100);
-fprintf('  Total stress cycles: %.3e cycles\n', n_cycles_total);
+% Infinite life criterion
+fprintf('\nInfinite Life Criterion:\n');
+fprintf('  Design requirement: N > %.0e cycles\n', n_cycles_infinite_life);
+fprintf('  Criterion: Tower must survive infinite cycles without fatigue failure\n');
 
 % S-N curve: Calculate cycles to failure
 % N = 10^(logC - m*log10(σ_a))
@@ -513,36 +560,32 @@ fprintf('\nS-N Curve Prediction:\n');
 fprintf('  Stress amplitude: %.2f MPa\n', stress_amplitude_MPa);
 fprintf('  Cycles to failure: N_f = %.3e cycles\n', N_failure);
 
-% Miner's Rule for cumulative fatigue damage
-% D = Σ(n_i / N_i) where:
-%   n_i = number of cycles at stress level i
-%   N_i = cycles to failure at stress level i
-%
-% For single stress level: D = n / N
-% Design criterion: D < 1.0 (no failure predicted)
-%                   D < 0.1 (conservative design, FS_fatigue > 10)
+% Infinite life assessment
+% Compare predicted cycles to failure against infinite life threshold
+% Design criterion: N_failure > 10^6 cycles for infinite life
 
-D_miner = n_cycles_total / N_failure;
-FS_fatigue = 1.0 / D_miner;
+FS_fatigue = N_failure / n_cycles_infinite_life;
 
-fprintf('\nMiner''s Rule Cumulative Damage:\n');
-fprintf('  Damage ratio: D = n/N = %.4f\n', D_miner);
-fprintf('  Fatigue safety factor: FS = 1/D = %.2f\n', FS_fatigue);
+fprintf('\nInfinite Life Assessment:\n');
+fprintf('  Predicted cycles to failure: N_f = %.3e cycles\n', N_failure);
+fprintf('  Infinite life threshold: N_inf = %.0e cycles\n', n_cycles_infinite_life);
+fprintf('  Factor of safety: FS = N_f / N_inf = %.2f\n', FS_fatigue);
 
-% Fatigue assessment with industry criteria
+% Fatigue assessment with infinite life criteria
 fprintf('\nFatigue Assessment:\n');
-if D_miner < 0.1
-    fprintf('  ✓ EXCELLENT: D < 0.1 (FS_fatigue > 10)\n');
-    fprintf('    Design meets industry best practice for 20-year life\n');
-elseif D_miner < 0.5
-    fprintf('  ✓ GOOD: D < 0.5 (FS_fatigue > 2)\n');
-    fprintf('    Design is adequate with reasonable safety margin\n');
-elseif D_miner < 1.0
-    fprintf('  ⚠ MARGINAL: D < 1.0 but low safety factor\n');
-    fprintf('    Design may be acceptable but consider increasing wall thickness\n');
+if FS_fatigue >= 10
+    fprintf('  \u2713 EXCELLENT: FS > 10 (infinite life with high confidence)\n');
+    fprintf('    Tower will survive indefinitely under alternating wind loads\n');
+elseif FS_fatigue >= 2
+    fprintf('  \u2713 GOOD: FS > 2 (infinite life with adequate margin)\n');
+    fprintf('    Design meets infinite life criterion with reasonable safety\n');
+elseif FS_fatigue >= 1
+    fprintf('  \u26a0 MARGINAL: FS > 1 but low safety factor\n');
+    fprintf('    Infinite life possible but consider increasing wall thickness\n');
 else
-    fprintf('  ✗ FAILURE: D ≥ 1.0\n');
-    fprintf('    Fatigue failure predicted within design life - REDESIGN REQUIRED\n');
+    fprintf('  \u2717 FAILURE: FS < 1.0\n');
+    fprintf('    Fatigue failure predicted before 10^6 cycles - REDESIGN REQUIRED\n');
+    fprintf('    Tower will fail within %.2e cycles\n', N_failure);
 end
 
 % Comparison with endurance limit (infinite life criterion)
@@ -558,14 +601,19 @@ fprintf('\nFatigue Analysis Complete.\n\n');
 
 % Store results including fatigue analysis
 results.deliv5 = struct('z_tower', z_tower, 'D_tower', D_tower, ...
-    't_tower', t_tower, 'M_bend', M_bend, 'sigma_max', sigma_max, ...
+    't_tower', t_tower, 'M_bend', M_bend, 'M_bend_0deg', M_bend_0deg, ...
+    'M_bend_150deg', M_bend_150deg, 'sigma_max', sigma_max, ...
+    'sigma_max_0deg', sigma_max_0deg, 'sigma_max_150deg', sigma_max_150deg, ...
     'deflection', deflection, 'SF', SF, 'F_rotor', F_rotor, ...
-    'F_drag_total', F_drag_total, 'sigma_critical', sigma_critical, ...
+    'F_rotor_0deg', F_rotor_0deg, 'F_rotor_150deg', F_rotor_150deg, ...
+    'F_drag_total_0deg', F_drag_total_0deg, 'F_drag_total_150deg', F_drag_total_150deg, ...
+    'sigma_critical', sigma_critical, 'sigma_0deg_critical', sigma_0deg_critical, ...
+    'sigma_150deg_critical', sigma_150deg_critical, ...
     'SF_critical', SF_critical, 'S_n', S_n, ...
-    'D_miner', D_miner, 'FS_fatigue', FS_fatigue, ...
-    'n_cycles_total', n_cycles_total, 'N_failure', N_failure, ...
-    'stress_amplitude_corrected', stress_amplitude_corrected, ...
-    'design_life', design_life);
+    'FS_fatigue', FS_fatigue, 'n_cycles_infinite_life', n_cycles_infinite_life, ...
+    'N_failure', N_failure, 'stress_mean', stress_mean, ...
+    'stress_amplitude', stress_amplitude, ...
+    'stress_amplitude_corrected', stress_amplitude_corrected);
 
 %% ============================================================================
 %% SECTION 9: PLOTTING AND VISUALIZATION
@@ -677,10 +725,15 @@ for i = 1:n_tower-1
 end
 
 % Calculate shear force at each station
+% Use worst-case wind angle (0 deg for maximum drag)
 V_shear = zeros(n_tower, 1);
 for i = 1:n_tower
     % Rotor thrust + drag force above this point
-    V_shear(i) = F_rotor + sum(F_drag_tower(i:end));
+    if i < length(F_drag_tower_0deg)
+        V_shear(i) = F_rotor + sum(F_drag_tower_0deg(i:end));
+    else
+        V_shear(i) = F_rotor;
+    end
 end
 
 % Calculate slope (angle) from deflection
@@ -835,7 +888,8 @@ fprintf('  Limiting pitch = %.2f deg, Power = %.2f MW\n\n', pitch4_limit, Power4
 fprintf('Deliverable 5 (Tower Analysis):\n');
 fprintf('  Max stress = %.1f MPa, SF_static = %.2f\n', sigma_critical/1e6, SF_critical);
 fprintf('  Max deflection = %.3f m\n', max(deflection));
-fprintf('  Fatigue: D_miner = %.4f, FS_fatigue = %.2f\n\n', D_miner, FS_fatigue);
+fprintf('  Stress amplitude = %.1f MPa (alternating wind 0 deg/150 deg)\n', stress_amplitude_corrected/1e6);
+fprintf('  Fatigue: N_failure = %.3e cycles, FS_fatigue = %.2f\n\n', N_failure, FS_fatigue);
 
 fprintf('All figures saved to ./figures/ directory at 300 DPI\n');
 fprintf('Analysis complete!\n\n');
