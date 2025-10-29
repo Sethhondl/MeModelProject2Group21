@@ -147,7 +147,7 @@
 <div class="abstract">
     <h3 style="margin-top: 0;">Executive Summary</h3>
     <p>
-    This report analyzes the University of Minnesota\'s 2.5 MW Clipper Liberty C96 wind turbine using simplified Blade Element Momentum theory and structural analysis, covering five deliverables: baseline performance, pitch optimization, 2D parameter optimization, power limiting control, and tower structural assessment. The analysis incorporates actual turbine specifications including 44-station blade geometry, wind tunnel-validated aerodynamic data for four DU-series airfoils, and detailed tower structural specifications. The simplified BEM formulation employs a constant axial induction factor (a = 1/3). Principal findings include: baseline power coefficient C<sub>P</sub> = 0.424 under design conditions, optimal pitch angle β<sub>opt</sub> = -2.99° at specified tip speed ratio, and substantial tower structural margins (static factor of safety = 6.88, fatigue factor of safety = 25.69). The two-dimensional optimization study revealed inherent model limitations at extreme operating conditions, wherein predicted C<sub>P</sub> values exceeded the Betz limit, thereby demonstrating the necessity of incorporating full BEM corrections (Prandtl tip loss, Glauert high-induction) for accurate performance prediction across the complete operational envelope.
+    This report analyzes the University of Minnesota\'s 2.5 MW Clipper Liberty C96 wind turbine using simplified Blade Element Momentum theory and structural analysis, covering five deliverables: baseline performance, pitch optimization, 2D parameter optimization, power limiting control, and tower structural assessment. The analysis incorporates actual turbine specifications including 44-station blade geometry, wind tunnel-validated aerodynamic data for four DU-series airfoils, and detailed tower structural specifications. The simplified BEM formulation employs a constant axial induction factor (a = 1/3). Principal findings include: baseline power coefficient C<sub>P</sub> = 0.424 under design conditions, optimal pitch angle β<sub>opt</sub> = -2.99° at specified tip speed ratio, and adequate tower structural margins (static factor of safety = 6.88, infinite life fatigue factor of safety = 4.53 with full stress reversal between +50.1 MPa tension and -42.4 MPa compression from alternating wind direction and nacelle yaw). The fatigue assessment employs a physically realistic alternating wind loading scenario (0° and 150° wind angles) that creates complete load reversal as the nacelle yaws to track the wind. The two-dimensional optimization study revealed inherent model limitations at extreme operating conditions, wherein predicted C<sub>P</sub> values exceeded the Betz limit, thereby demonstrating the necessity of incorporating full BEM corrections (Prandtl tip loss, Glauert high-induction) for accurate performance prediction across the complete operational envelope.
     </p>
 </div>
 
@@ -274,15 +274,28 @@ where c = D(z)/2 is the outer fiber distance and I(z) = π(D<sub>o</sub><sup>4</
 </p>
 
 <p>
-Fatigue life assessment employs the S-N curve approach per DNV-GL standards for Class D welded steel structures. The S-N relationship is:
+Fatigue life assessment employs the S-N curve approach per DNV-GL standards for Class D welded steel structures, evaluated against an infinite life criterion (N > 10<sup>6</sup> cycles). The tower experiences cyclic loading from alternating wind direction:
+</p>
+
+<ul>
+    <li><strong>Wind angle 0°:</strong> Wind perpendicular to tower (maximum drag and rotor thrust)</li>
+    <li><strong>Wind angle 150°:</strong> Wind at 150° from front (opposite bending direction)</li>
+</ul>
+
+<p>
+The nacelle yaws to face the wind, causing the rotor thrust direction to rotate with the wind angle. At 0°, the rotor thrust acts perpendicular to the tower (full component). At 150°, the thrust component is reduced by cos(150°) = -0.866 and acts in the opposite direction. Tower drag similarly varies with wind angle using the same directional factor. This creates a full stress reversal cycle: the tower alternates between tension (0° wind) and compression (150° wind).
+</p>
+
+<p>
+The stress amplitude is calculated from the difference between maximum and minimum stresses at each wind angle:
 </p>
 
 <div class="equation">
-    N = A / (Δσ)<sup>m</sup>
+    σ<sub>amplitude</sub> = |σ<sub>0°</sub> - σ<sub>150°</sub>| / 2
 </div>
 
 <p>
-where N is cycles to failure, Δσ is the stress range (including stress concentration factor K<sub>t</sub> = 1.5 for welded joints), and the DNV Class D parameters are A = 1.52×10<sup>11</sup> MPa<sup>m</sup> and m = 3. Cumulative damage over the 20-year design life is computed using Miner\'s Rule (D = n/N), where n is the total number of stress cycles from blade passing frequency (3P) over the operational lifetime, accounting for 35% capacity factor.
+The S-N relationship is N = 10<sup>(logC - m·log<sub>10</sub>(σ<sub>a</sub>))</sup>, where N is cycles to failure, σ<sub>a</sub> is the stress amplitude (including stress concentration factor K<sub>t</sub> = 1.5 for welded joints), and the DNV Class D parameters are logC = 12.18 and m = 3.0. The design criterion is N > 10<sup>6</sup> cycles for infinite life, with factor of safety FS = N<sub>failure</sub> / 10<sup>6</sup>.
 </p>
 
 <h3>2.5 Real Turbine Specifications</h3>
@@ -460,44 +473,69 @@ Pitch control mitigates generator overload through blade feathering. β = 9.01°
         <th>Interpretation</th>
     </tr>
     <tr>
-        <td>Design life</td>
-        <td>20 years</td>
-        <td>Standard wind turbine lifespan</td>
+        <td>Loading mechanism</td>
+        <td>Alternating wind direction</td>
+        <td>Wind at 0° and 150° angles</td>
     </tr>
     <tr>
-        <td>Capacity factor</td>
-        <td>35%</td>
-        <td>Turbine operates 35% of time</td>
+        <td>Wind speed</td>
+        <td>18.0 m/s</td>
+        <td>Deliverable 4 condition (high wind)</td>
     </tr>
     <tr>
-        <td>Total stress cycles</td>
-        <td>1.39 × 10<sup>8</sup></td>
-        <td>From 3P blade passing frequency</td>
+        <td>Rotor thrust at 0°</td>
+        <td>232.8 kN</td>
+        <td>Perpendicular to tower</td>
+    </tr>
+    <tr>
+        <td>Rotor thrust at 150°</td>
+        <td>-201.6 kN</td>
+        <td>Opposite direction (cos(150°) factor)</td>
+    </tr>
+    <tr>
+        <td>Stress at 0° wind</td>
+        <td>+50.1 MPa</td>
+        <td>Maximum tension</td>
+    </tr>
+    <tr>
+        <td>Stress at 150° wind</td>
+        <td>-42.4 MPa</td>
+        <td>Compression (full stress reversal)</td>
     </tr>
     <tr>
         <td>Mean stress</td>
-        <td>50.1 MPa</td>
-        <td>From static bending</td>
+        <td>3.9 MPa</td>
+        <td>Low mean favorable for fatigue</td>
     </tr>
     <tr>
-        <td>Stress amplitude</td>
-        <td>7.5 MPa</td>
-        <td>10% of mean, includes Kt = 1.5</td>
+        <td>Stress amplitude (raw)</td>
+        <td>46.3 MPa</td>
+        <td>Half-range of stress cycle</td>
+    </tr>
+    <tr>
+        <td>Stress amplitude (corrected)</td>
+        <td>69.4 MPa</td>
+        <td>Includes Kt = 1.5 for welded joints</td>
+    </tr>
+    <tr>
+        <td>Stress range</td>
+        <td>92.5 MPa</td>
+        <td>Full tension-compression cycle</td>
     </tr>
     <tr>
         <td>Cycles to failure (S-N curve)</td>
-        <td>3.56 × 10<sup>9</sup></td>
+        <td>4.53 × 10<sup>6</sup></td>
         <td>DNV Class D welded steel</td>
     </tr>
     <tr>
-        <td>Miner's damage ratio</td>
-        <td><strong>D = 0.039</strong></td>
-        <td>D << 0.1 (excellent)</td>
+        <td>Infinite life threshold</td>
+        <td>1.0 × 10<sup>6</sup> cycles</td>
+        <td>Design criterion for steel</td>
     </tr>
     <tr>
         <td>Fatigue safety factor</td>
-        <td><strong>FS = 25.7</strong></td>
-        <td>✓ Excellent (>> 10 required)</td>
+        <td><strong>FS = 4.53</strong></td>
+        <td>✓ Good (> 2 required for infinite life)</td>
     </tr>
 </table>
 
@@ -507,7 +545,7 @@ Pitch control mitigates generator overload through blade feathering. β = 9.01°
             <img src="figures/advanced_BEM_deliverable_5_mohrs_circle.png" style="max-width: 100%; max-height: 100%; width: auto; height: auto;" alt="Mohr's circle">
         </div>
         <div class="figure-caption" style="margin-top: 0.5em;">
-            <strong>Figure 5.</strong> Mohr\'s circle at critical location (z = 19.4 m). Uniaxial bending: σ<sub>1</sub> = 50.1 MPa, σ<sub>2</sub> = 0.
+            <strong>Figure 5.</strong> Mohr\'s circle at critical location (z = 19.4 m). Uniaxial bending: σ<sub>1</sub> = 50.1 MPa (tension at 0° wind), σ<sub>2</sub> = 0.
         </div>
     </div>
     <div style="flex: 1; display: flex; flex-direction: column; text-align: center;">
@@ -515,13 +553,13 @@ Pitch control mitigates generator overload through blade feathering. β = 9.01°
             <img src="figures/advanced_BEM_deliverable_5_goodman_diagram.png" style="max-width: 100%; max-height: 100%; width: auto; height: auto;" alt="Goodman diagram">
         </div>
         <div class="figure-caption" style="margin-top: 0.5em;">
-            <strong>Figure 6.</strong> Goodman diagram: σ<sub>mean</sub> = 50.1 MPa, σ<sub>alt</sub> = 7.5 MPa within safe envelope. FS<sub>fatigue</sub> = 25.7.
+            <strong>Figure 6.</strong> Goodman diagram: σ<sub>mean</sub> = 3.9 MPa, σ<sub>alt</sub> = 69.4 MPa. Full stress reversal (+50.1 MPa ↔ -42.4 MPa). FS<sub>fatigue</sub> = 4.53.
         </div>
     </div>
 </div>
 
 
-<div style="border-left: 3px solid #333; padding-left: 1em; margin: 1em 0;"><p><strong>Structural Assessment Summary:</strong> Static safety factor 6.88, fatigue safety factor 25.7, maximum stress 50 MPa (14.5% of yield), deflection 0.33 m (0.4% of height). These substantial margins reflect conservative design for uncertainties, extreme events, potential uprating, and safety-critical infrastructure requirements.</div>
+<div style="border-left: 3px solid #333; padding-left: 1em; margin: 1em 0;"><p><strong>Structural Assessment Summary:</strong> The tower experiences full stress reversal between tension (+50.1 MPa) and compression (-42.4 MPa) as wind direction alternates and nacelle yaws. Static safety factor 6.88, infinite life fatigue safety factor 4.53, maximum stress 50 MPa (14.5% of yield), deflection 0.03 m at tower top. The alternating wind loading creates realistic fatigue conditions with adequate safety margins for infinite life operation.</div>
 
 <h2>4. Assumptions and Limitations</h2>
 
@@ -549,9 +587,10 @@ Pitch control mitigates generator overload through blade feathering. β = 9.01°
 <ul>
     <li><strong>Euler-Bernoulli beam theory:</strong> Assumes plane sections remain plane and perpendicular to the neutral axis. Valid for slender structures where height-to-diameter ratio exceeds 10 (the tower ratio is H/D = 80/4 = 20, well within validity). Neglects shear deformation, which is typically < 1% for this geometry.</li>
     <li><strong>Static loading only:</strong> Does not include dynamic effects such as resonance with rotor harmonics, transient response to wind gusts, or vortex-induced vibration. Dynamic amplification factors can increase stresses by 10-30% in critical scenarios.</li>
-    <li><strong>Simplified fatigue model:</strong> Employs constant-amplitude S-N curve approach with single dominant stress cycle. Real wind turbines experience variable-amplitude loading with a broad stress spectrum requiring rainflow counting and cumulative damage summation.</li>
+    <li><strong>Alternating wind direction fatigue model:</strong> Assumes tower experiences cyclic loading from wind direction alternating between 0° and 150° with nacelle yaw tracking. This creates full stress reversal (tension ↔ compression) representing a realistic extreme loading scenario. Does not account for intermediate wind angles, variable wind speeds, or the frequency of directional changes. Real turbines experience a spectrum of wind directions and speeds.</li>
+    <li><strong>Infinite life criterion:</strong> Employs S-N curve approach with infinite life threshold (N > 10<sup>6</sup> cycles). Does not use time-based design life or cycle counting from operational hours. This is a conservative approach for high-cycle fatigue assessment.</li>
     <li><strong>Stress concentration factor:</strong> Assumes K<sub>t</sub> = 1.5 for all welded joints. Actual values depend on weld quality, geometry, and post-weld treatment, typically ranging from 1.3 to 2.0.</li>
-    <li><strong>Material properties:</strong> Assumes uniform material properties and no degradation over the 20-year design life. Real structures experience environmental degradation, corrosion, and potential fatigue crack initiation.</li>
+    <li><strong>Material properties:</strong> Assumes uniform material properties and no degradation over operational lifetime. Real structures experience environmental degradation, corrosion, and potential fatigue crack initiation.</li>
 </ul>
 
 <h3>4.3 Data Sources and Uncertainty Quantification</h3>
@@ -569,15 +608,14 @@ Pitch control mitigates generator overload through blade feathering. β = 9.01°
 <ul>
     <li><strong>RNA mass (120,000 kg):</strong> Scaled estimate from similar turbines (uncertainty ±12-15%). Affects tower bending moment and stress calculations.</li>
     <li><strong>Wind shear exponent (ε = 1/7):</strong> Standard value for open terrain with neutral atmospheric stability (uncertainty ±3-5%). Local terrain roughness and atmospheric conditions cause variability.</li>
-    <li><strong>Capacity factor (35%):</strong> Industry-average value for Midwest US wind resources (uncertainty ±10%). Affects fatigue cycle counting.</li>
-    <li><strong>Stress amplitude ratio (10% of mean):</strong> Assumed for fatigue analysis based on typical turbine loading patterns (uncertainty ±30-50%).</li>
+    <li><strong>Wind direction alternation (0° and 150°):</strong> Representative extreme scenario for fatigue assessment. Real turbines experience continuous spectrum of wind directions with varying frequencies and durations (uncertainty in cycle frequency ±40-60%).</li>
 </ul>
 
 <p><strong>Combined Uncertainty Assessment:</strong></p>
 <ul>
     <li><strong>Aerodynamic performance (C<sub>P</sub>, C<sub>T</sub>, Power):</strong> Estimated uncertainty ±10-15% when combining data uncertainties with BEM methodology limitations. Dominated by model assumptions rather than input data quality.</li>
     <li><strong>Tower structural analysis (stress, deflection):</strong> Estimated uncertainty ±8-12%, primarily from RNA mass uncertainty and simplified loading assumptions.</li>
-    <li><strong>Fatigue life prediction:</strong> Estimated uncertainty ±30-50%, reflecting the highly simplified constant-amplitude approach versus real variable-amplitude loading spectra.</li>
+    <li><strong>Fatigue life prediction:</strong> Estimated uncertainty ±25-40%, reflecting the alternating wind direction approach versus real variable-direction and variable-amplitude loading spectra. The 0°/150° scenario represents a realistic extreme case but does not capture the full complexity of wind field dynamics.</li>
 </ul>
 
 <p>
@@ -591,7 +629,7 @@ This analysis successfully applied simplified BEM theory and structural analysis
 </p>
 
 <h3>5.1 Principal Findings</h3>
-<p>(i) <strong>Baseline:</strong> C<sub>P</sub> = 0.424 at design conditions, 1.69 MW output—physically plausible. (ii) <strong>Pitch optimization:</strong> β<sub>opt</sub> = -2.99° at TSR = 7.68, C<sub>P,max</sub> = 0.543—physically correct. (iii) <strong>2D optimization:</strong> Model predicted λ = 10.0, β = -4.20°, C<sub>P</sub> = 0.867 (exceeds Betz limit), demonstrating validity limitations at extremes. Physical optimum likely near λ ≈ 8, β ≈ 2°, C<sub>P</sub> ≈ 0.53. (iv) <strong>Power limiting:</strong> β = 9.01° at V = 18 m/s limits power to 2.5 MW—sound strategy. (v) <strong>Tower integrity:</strong> Static FS = 6.88, fatigue FS = 25.7, σ<sub>max</sub> = 50 MPa (14.5% yield)—excellent safety margins.</p>
+<p>(i) <strong>Baseline:</strong> C<sub>P</sub> = 0.424 at design conditions, 1.69 MW output—physically plausible. (ii) <strong>Pitch optimization:</strong> β<sub>opt</sub> = -2.99° at TSR = 7.68, C<sub>P,max</sub> = 0.543—physically correct. (iii) <strong>2D optimization:</strong> Model predicted λ = 10.0, β = -4.20°, C<sub>P</sub> = 0.867 (exceeds Betz limit), demonstrating validity limitations at extremes. Physical optimum likely near λ ≈ 8, β ≈ 2°, C<sub>P</sub> ≈ 0.53. (iv) <strong>Power limiting:</strong> β = 9.01° at V = 18 m/s limits power to 2.5 MW—sound strategy. (v) <strong>Tower integrity:</strong> Static FS = 6.88, infinite life fatigue FS = 4.53 with full stress reversal (+50.1 MPa ↔ -42.4 MPa), σ<sub>max</sub> = 50 MPa (14.5% yield)—adequate safety margins for realistic extreme loading.</p>
 
 <h3>5.2 Key Insights</h3>
 
